@@ -1,10 +1,9 @@
 /**
- * The live preview — the reason this is a GUI and not a text file.
+ * Live preview — renders the site from the guide with inline styles.
  *
- * Everything here is rendered from the guide with inline styles, inside a
- * `.styleg-preview` scope so the site's colours never leak into Ship Studio's
- * own chrome. Type is shown at its real `clamp()` size and in the real font, so
- * what you see is what the site will do, not an approximation.
+ * Palette uses a proportional hearth (sizes convey the 60/30/10 share).
+ * Contrast rows are ordered by severity — fails first, passes recede.
+ * Rhythm is a compact chip, not a full diagram.
  */
 import { useEffect, useState } from 'react';
 import { useTheme } from '../context.ts';
@@ -12,7 +11,6 @@ import { contrastRatio, formatRatio, readableOn, verdict } from '../color.ts';
 import { fontIsAvailable, fontStack, googleFontsUrl, loadPreviewFonts } from '../fonts.ts';
 import type { StyleGuide } from '../model.ts';
 
-/** Sample text, chosen to exercise ascenders, descenders and punctuation. */
 const HEADLINE = 'A quiet building, precisely made';
 const BODY =
   'Body copy sits at the base size with the line height from the guide. It should stay comfortable to read at this measure — if it does not, the scale or the line length needs another look.';
@@ -24,10 +22,6 @@ export function Preview({ guide }: { guide: StyleGuide }) {
   const displayStack = fontStack(type.display.family, type.display.fallback);
   const bodyStack = fontStack(type.body.family, type.body.fallback);
 
-  // Load the chosen Google Fonts for the specimen.
-  //
-  // The dependency is the URL *string* — a primitive — not the guide object.
-  // Depending on an object here would re-run this effect on every render.
   const fontUrl = googleFontsUrl(
     [type.display, type.body]
       .filter((font) => font.google && font.family.trim())
@@ -44,13 +38,6 @@ export function Preview({ guide }: { guide: StyleGuide }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fontUrl]);
 
-  /**
-   * Did the fonts actually arrive?
-   *
-   * Ship Studio's webview may block fonts.googleapis.com. If it does we say so,
-   * rather than rendering a fallback face and letting it pass for the choice
-   * that was made.
-   */
   const [fontsMissing, setFontsMissing] = useState(false);
   useEffect(() => {
     let cancelled = false;
@@ -58,8 +45,9 @@ export function Preview({ guide }: { guide: StyleGuide }) {
       setFontsMissing(false);
       return;
     }
-    const families = [type.display, type.body].filter((font) => font.google).map((font) => font.family);
-    // Give the stylesheet a moment to land before judging it.
+    const families = [type.display, type.body]
+      .filter((font) => font.google)
+      .map((font) => font.family);
     const timer = setTimeout(async () => {
       const results = await Promise.all(families.map((family) => fontIsAvailable(family)));
       if (!cancelled) setFontsMissing(results.some((available) => !available));
@@ -76,14 +64,18 @@ export function Preview({ guide }: { guide: StyleGuide }) {
       {fontsMissing ? (
         <div
           className="styleg-preview-warning"
-          style={{ background: theme.bgTertiary, color: theme.textMuted, border: `1px solid ${theme.border}` }}
+          style={{
+            background: theme.bgTertiary,
+            color: theme.textMuted,
+            border: `1px solid ${theme.border}`,
+          }}
         >
           Font preview unavailable — this webview could not reach fonts.googleapis.com. The families
           are still recorded correctly and will appear in the exported guide.
         </div>
       ) : null}
 
-      {/* ---- the miniature site ---- */}
+      {/* ---- specimen ---- */}
       <div className="styleg-preview" style={{ border: `1px solid ${theme.border}` }}>
         <div
           className="styleg-preview-block styleg-specimen"
@@ -102,7 +94,9 @@ export function Preview({ guide }: { guide: StyleGuide }) {
             {applyCase(HEADLINE, guide)}
           </h1>
 
-          <div className="meta" style={{ marginTop: 14 }}>h2 · --text-lg</div>
+          <div className="meta" style={{ marginTop: 14 }}>
+            h2 · --text-lg
+          </div>
           <h2
             style={{
               fontFamily: displayStack,
@@ -113,12 +107,16 @@ export function Preview({ guide }: { guide: StyleGuide }) {
             {applyCase('Selected work', guide)}
           </h2>
 
-          <div className="meta" style={{ marginTop: 14 }}>h3 · --text-md</div>
+          <div className="meta" style={{ marginTop: 14 }}>
+            h3 · --text-md
+          </div>
           <h3 style={{ fontFamily: displayStack, fontSize: type.scale.md, lineHeight: 1.3 }}>
             {applyCase('How we work', guide)}
           </h3>
 
-          <div className="meta" style={{ marginTop: 14 }}>body · --text-base</div>
+          <div className="meta" style={{ marginTop: 14 }}>
+            body · --text-base
+          </div>
           <p
             style={{
               fontSize: type.scale.base,
@@ -127,7 +125,11 @@ export function Preview({ guide }: { guide: StyleGuide }) {
             }}
           >
             {BODY}{' '}
-            <a href="#" style={{ color: color.accent }} onClick={(event) => event.preventDefault()}>
+            <a
+              href="#"
+              style={{ color: color.accent }}
+              onClick={(event) => event.preventDefault()}
+            >
               An inline link
             </a>{' '}
             sits in the accent colour.
@@ -137,7 +139,7 @@ export function Preview({ guide }: { guide: StyleGuide }) {
             Small text and metadata use the muted colour.
           </p>
 
-          {/* ---- buttons ---- */}
+          {/* buttons */}
           <div className="styleg-sample-row" style={{ marginBottom: 14 }}>
             {components.buttons.variants.slice(0, 4).map((variant, index) => (
               <SampleButton key={variant} guide={guide} variant={variant} rank={index} />
@@ -157,7 +159,7 @@ export function Preview({ guide }: { guide: StyleGuide }) {
             ))}
           </div>
 
-          {/* ---- a card on the secondary surface ---- */}
+          {/* card */}
           <div
             style={{
               background: color.secondary,
@@ -175,7 +177,7 @@ export function Preview({ guide }: { guide: StyleGuide }) {
             </span>
           </div>
 
-          {/* ---- a form field ---- */}
+          {/* form field */}
           <label style={{ fontSize: type.scale.small, display: 'block', marginBottom: 4 }}>
             Email address
           </label>
@@ -197,71 +199,167 @@ export function Preview({ guide }: { guide: StyleGuide }) {
         </div>
       </div>
 
-      {/* ---- palette ---- */}
+      {/* ---- proportional hearth ---- */}
       <SectionLabel>Palette</SectionLabel>
-      <div className="styleg-swatch-grid">
-        {[
-          ['bg', color.bg, '60%'],
-          ['text', color.text, ''],
-          ['secondary', color.secondary, '30%'],
-          ['secondary-text', color.secondaryText, ''],
-          ['accent', color.accent, '10%'],
-          ['accent-contrast', color.accentContrast, ''],
-          ['border', color.border, ''],
-          ['muted', color.muted, ''],
-        ].map(([name, value, share]) => (
+      <div className="styleg-hearth" style={{ borderColor: theme.border }}>
+        {/* 60% dominant */}
+        <div
+          className="styleg-hearth-row"
+          style={{
+            background: color.bg,
+            color: color.text,
+            fontFamily: bodyStack,
+            minHeight: 64,
+          }}
+        >
+          <span className="styleg-hearth-role" style={{ opacity: 0.7 }}>
+            Background
+          </span>
+          <span style={{ flex: 1 }} />
+          <span className="styleg-hearth-share">60%</span>
+          <code className="styleg-hearth-hex">{color.bg}</code>
+        </div>
+
+        {/* 30% secondary */}
+        <div
+          className="styleg-hearth-row"
+          style={{
+            background: color.secondary,
+            color: color.secondaryText,
+            fontFamily: bodyStack,
+            minHeight: 48,
+          }}
+        >
+          <span className="styleg-hearth-role" style={{ opacity: 0.7 }}>
+            Secondary
+          </span>
+          <span style={{ flex: 1 }} />
+          <span className="styleg-hearth-share">30%</span>
+          <code className="styleg-hearth-hex">{color.secondary}</code>
+        </div>
+
+        {/* 10% accent row */}
+        <div
+          className="styleg-hearth-row"
+          style={{
+            background: color.accent,
+            color: color.accentContrast,
+            fontFamily: bodyStack,
+            minHeight: 36,
+          }}
+        >
+          <span className="styleg-hearth-role">Accent</span>
+          <span style={{ flex: 1 }} />
+          <span className="styleg-hearth-share">10%</span>
+          <code className="styleg-hearth-hex">{color.accent}</code>
+        </div>
+
+        {/* supporting chips */}
+        <div className="styleg-hearth-support" style={{ background: theme.bgTertiary }}>
           <div
-            key={name}
-            className="styleg-swatch"
+            className="styleg-hearth-chip"
             style={{
-              background: value,
-              color: readableOn(value),
-              border: `1px solid ${theme.border}`,
+              color: readableOn(color.border),
+              background: color.border,
             }}
           >
-            <b>
-              {name}
-              {share ? ` · ${share}` : ''}
-            </b>
-            <code>{value}</code>
+            <span className="styleg-hearth-chip-label">Border</span>
+            <span className="styleg-hearth-chip-value">{color.border}</span>
           </div>
-        ))}
+          <div
+            className="styleg-hearth-chip"
+            style={{
+              color: readableOn(color.muted),
+              background: color.muted,
+            }}
+          >
+            <span className="styleg-hearth-chip-label">Muted</span>
+            <span className="styleg-hearth-chip-value">{color.muted}</span>
+          </div>
+          <div
+            className="styleg-hearth-chip"
+            style={{
+              color: readableOn(color.accentContrast),
+              background: color.accentContrast,
+            }}
+          >
+            <span className="styleg-hearth-chip-label">On-accent</span>
+            <span className="styleg-hearth-chip-value">{color.accentContrast}</span>
+          </div>
+        </div>
       </div>
 
       {/* ---- contrast ---- */}
       <SectionLabel>Contrast</SectionLabel>
       <div className="styleg-ratio-list">
-        <Ratio label="text on bg" foreground={color.text} background={color.bg} needs={4.5} />
-        <Ratio
-          label="secondary-text on secondary"
-          foreground={color.secondaryText}
-          background={color.secondary}
-          needs={4.5}
-        />
-        <Ratio
-          label="accent-contrast on accent"
-          foreground={color.accentContrast}
-          background={color.accent}
-          needs={4.5}
-        />
-        <Ratio label="accent on bg" foreground={color.accent} background={color.bg} needs={4.5} />
-        <Ratio label="muted on bg" foreground={color.muted} background={color.bg} needs={4.5} />
-        <Ratio label="border on bg" foreground={color.border} background={color.bg} needs={3} advisory />
+        {sortRatios(
+          [
+            {
+              label: 'text on bg',
+              foreground: color.text,
+              background: color.bg,
+              needs: 4.5,
+              advisory: false,
+            },
+            {
+              label: 'secondary-text on secondary',
+              foreground: color.secondaryText,
+              background: color.secondary,
+              needs: 4.5,
+              advisory: false,
+            },
+            {
+              label: 'accent-contrast on accent',
+              foreground: color.accentContrast,
+              background: color.accent,
+              needs: 4.5,
+              advisory: false,
+            },
+            {
+              label: 'accent on bg',
+              foreground: color.accent,
+              background: color.bg,
+              needs: 4.5,
+              advisory: false,
+            },
+            {
+              label: 'muted on bg',
+              foreground: color.muted,
+              background: color.bg,
+              needs: 4.5,
+              advisory: false,
+            },
+            {
+              label: 'border on bg',
+              foreground: color.border,
+              background: color.bg,
+              needs: 3,
+              advisory: true,
+            },
+          ]
+        ).map((pair) => (
+          <RatioPair key={pair.label} {...pair} />
+        ))}
       </div>
 
-      {/* ---- spacing rhythm ---- */}
+      {/* ---- rhythm chip ---- */}
       <SectionLabel>Rhythm</SectionLabel>
       <div
-        className="styleg-rhythm"
-        style={{ background: theme.bgSecondary, color: theme.textMuted, border: `1px solid ${theme.border}` }}
+        className="styleg-rhythm-chip"
+        style={{
+          background: theme.bgSecondary,
+          color: theme.textMuted,
+          border: `1px solid ${theme.border}`,
+        }}
       >
-        <div className="styleg-rhythm-bar">
-          <div style={{ background: theme.bgTertiary, flex: '0 0 14%' }} title="gutter" />
-          <div style={{ background: theme.accent, opacity: 0.35, flex: '1 1 auto' }} title="content" />
-          <div style={{ background: theme.bgTertiary, flex: '0 0 14%' }} title="gutter" />
-        </div>
-        <div>max-width {layout.maxWidth} · gutter {layout.gutter}</div>
-        <div>section rhythm {layout.sectionSpace} · radius {layout.radius}</div>
+        <span style={{ color: theme.textSecondary }}>maxW</span>
+        <span>{layout.maxWidth}</span>
+        <span style={{ color: theme.textSecondary }}>gap</span>
+        <span>{layout.sectionSpace}</span>
+        <span style={{ color: theme.textSecondary }}>gutter</span>
+        <span>{layout.gutter}</span>
+        <span style={{ color: theme.textSecondary }}>radius</span>
+        <span>{layout.radius}</span>
       </div>
     </div>
   );
@@ -280,28 +378,29 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
   );
 }
 
-/**
- * One contrast pair with a pass/warn/fail dot and the required minimum.
- *
- * `advisory` pairs get a neutral dot whatever the number says. That's for
- * borders: WCAG's 3:1 applies to the visible boundary of a control, not to a
- * decorative hairline, and almost every well-judged light palette uses a
- * hairline far below it. Failing those would put a red dot on good work and
- * teach you to ignore the whole panel.
- */
-function Ratio({
-  label,
-  foreground,
-  background,
-  needs,
-  advisory,
-}: {
+interface RatioPairDef {
   label: string;
   foreground: string;
   background: string;
   needs: number;
   advisory?: boolean;
-}) {
+}
+
+function sortRatios(pairs: RatioPairDef[]): RatioPairDef[] {
+  return [...pairs].sort((a, b) => {
+    const ra = contrastRatio(a.foreground, a.background) ?? Infinity;
+    const rb = contrastRatio(b.foreground, b.background) ?? Infinity;
+    return ra - rb;
+  });
+}
+
+function RatioPair({
+  label,
+  foreground,
+  background,
+  needs,
+  advisory,
+}: RatioPairDef) {
   const theme = useTheme();
   const ratio = contrastRatio(foreground, background);
   const result = ratio === null ? 'unknown' : ratio >= needs ? 'pass' : verdict(ratio);
@@ -315,25 +414,27 @@ function Ratio({
           ? theme.error
           : theme.textMuted;
 
+  const isFail = !advisory && result === 'fail';
+  const isLargeOnly = !advisory && result === 'large-only';
+
   return (
-    <div className="styleg-ratio-row" style={{ color: theme.textSecondary }}>
+    <div
+      className={`styleg-ratio-row${isFail ? ' fail' : ''}`}
+      style={{
+        color: isFail ? theme.error : theme.textSecondary,
+      }}
+    >
       <span className="styleg-ratio-dot" style={{ background: dot }} />
       <code>{formatRatio(ratio)}</code>
-      <span style={{ color: theme.textMuted }}>
-        {label} · {advisory ? `${needs}:1 if it outlines an input` : `needs ${needs}:1`}
+      <span style={{ color: isFail ? theme.error : theme.textMuted }}>
+        {label}
+        {isLargeOnly ? ' (large text only)' : ''}
+        {advisory ? ` · ${needs}:1 if it outlines an input` : ` · needs ${needs}:1`}
       </span>
     </div>
   );
 }
 
-/**
- * A button in the site's own styling.
- *
- * `rank` maps a variant's position to a treatment: the first is the filled
- * primary, the second an outline, the rest quiet text buttons. That's the
- * convention in both starter templates, and it means adding a variant in the
- * form immediately shows up here.
- */
 function SampleButton({
   guide,
   variant,
@@ -368,23 +469,35 @@ function SampleButton({
         : { ...base, background: 'transparent', color: color.accent };
 
   return (
-    <button type="button" style={style} disabled={disabled} onClick={(event) => event.preventDefault()}>
+    <button
+      type="button"
+      style={style}
+      disabled={disabled}
+      onClick={(event) => event.preventDefault()}
+    >
       {applyCase(variant, guide)}
     </button>
   );
 }
 
-/**
- * Show sample text in the casing the guide asks for.
- *
- * A small touch that makes an abstract setting concrete: flipping "Heading
- * case" visibly rewrites every heading in the preview.
- */
 function applyCase(text: string, guide: StyleGuide): string {
   if (guide.type.headingCase !== 'title') {
     return text.charAt(0).toUpperCase() + text.slice(1);
   }
-  const small = new Set(['a', 'an', 'the', 'and', 'or', 'but', 'on', 'in', 'at', 'to', 'of', 'with']);
+  const small = new Set([
+    'a',
+    'an',
+    'the',
+    'and',
+    'or',
+    'but',
+    'on',
+    'in',
+    'at',
+    'to',
+    'of',
+    'with',
+  ]);
   return text
     .split(' ')
     .map((word, index) =>

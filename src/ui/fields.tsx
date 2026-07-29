@@ -1,17 +1,14 @@
 /**
  * Form primitives.
  *
- * Every one of these is a *controlled* component: it renders the value it is
- * given and reports changes upward. None of them keeps a copy of the guide, so
- * there is only ever one source of truth (the `guide` state in index.tsx) and
- * no way for a field to drift out of sync with the preview.
- *
- * Colours come from the host theme so the form always matches Ship Studio.
+ * Every one of these is a controlled component: it renders the value it is
+ * given and reports changes upward. None keep a copy of the guide.
  */
 import { useState } from 'react';
 import { useTheme } from '../context.ts';
 import { contrastRatio, formatRatio, verdict } from '../color.ts';
 import { GOOGLE_FONTS } from '../fonts.ts';
+import { Icon, type IconName } from './icons.tsx';
 import type { FontChoice } from '../model.ts';
 
 // ---------------------------------------------------------------------------
@@ -56,7 +53,7 @@ export function Field({
   hint,
   children,
 }: {
-  label: string;
+  label: React.ReactNode;
   hint?: string;
   children: React.ReactNode;
 }) {
@@ -76,7 +73,27 @@ export function Field({
   );
 }
 
-/** Shared visual treatment for anything the user types into. */
+export function Badge({
+  children,
+  tone = 'neutral',
+}: {
+  children: React.ReactNode;
+  tone?: 'accent' | 'warn' | 'neutral';
+}) {
+  const theme = useTheme();
+  const color =
+    tone === 'accent' ? theme.accent : tone === 'warn' ? 'var(--warning, #f59e0b)' : theme.textMuted;
+  return (
+    <span
+      className="styleg-badge"
+      style={{ background: theme.bgTertiary, color, border: `1px solid ${theme.border}` }}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** Shared visual treatment for inputs. */
 function inputStyle(theme: ReturnType<typeof useTheme>) {
   return {
     background: theme.bgSecondary,
@@ -118,16 +135,18 @@ export function TextArea({
   onChange,
   placeholder,
   rows = 3,
+  hero = false,
 }: {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
   rows?: number;
+  hero?: boolean;
 }) {
   const theme = useTheme();
   return (
     <textarea
-      className="styleg-textarea"
+      className={`styleg-textarea${hero ? ' hero' : ''}`}
       style={inputStyle(theme)}
       value={value}
       rows={rows}
@@ -192,10 +211,210 @@ export function Select<T extends string>({
 }
 
 // ---------------------------------------------------------------------------
+// ToggleButtons — segmented control for 2–4 choices
+// ---------------------------------------------------------------------------
+
+export function ToggleButtons<T extends string>({
+  value,
+  items,
+  onChange,
+}: {
+  value: T;
+  items: Array<{ value: T; label: string; icon?: IconName }>;
+  onChange: (value: T) => void;
+}) {
+  const theme = useTheme();
+  return (
+    <div className="styleg-toggle-group" role="radiogroup">
+      {items.map((item) => {
+        const active = item.value === value;
+        return (
+          <button
+            key={item.value}
+            type="button"
+            className={`styleg-toggle-btn${active ? ' active' : ''}`}
+            style={{
+              background: active ? theme.action : theme.bgTertiary,
+              color: active ? theme.actionText : theme.textSecondary,
+              borderColor: theme.border,
+            }}
+            role="radio"
+            aria-checked={active}
+            onClick={() => onChange(item.value)}
+          >
+            {item.icon ? <Icon name={item.icon} size={14} /> : null}
+            <span>{item.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// IconPicker — grid of icon cards for visual choices (archetype, etc.)
+// ---------------------------------------------------------------------------
+
+export function IconPicker<T extends string>({
+  value,
+  items,
+  onChange,
+}: {
+  value: T;
+  items: Array<{ value: T; label: string; icon: IconName; sub?: string }>;
+  onChange: (value: T) => void;
+}) {
+  const theme = useTheme();
+  return (
+    <div className="styleg-iconpicker-grid">
+      {items.map((item) => {
+        const active = item.value === value;
+        return (
+          <button
+            key={item.value}
+            type="button"
+            className={`styleg-iconpicker-card${active ? ' active' : ''}`}
+            style={{
+              background: active ? theme.bgTertiary : theme.bgSecondary,
+              borderColor: active ? theme.accent : theme.border,
+              color: active ? theme.textPrimary : theme.textSecondary,
+            }}
+            onClick={() => onChange(item.value)}
+            title={item.label}
+          >
+            <span className="styleg-iconpicker-icon">
+              <Icon name={item.icon} size={20} />
+            </span>
+            <span className="styleg-iconpicker-label">{item.label}</span>
+            {item.sub ? (
+              <span className="styleg-iconpicker-sub" style={{ color: theme.textMuted }}>
+                {item.sub}
+              </span>
+            ) : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Token strip — compact inline fields for spacing tokens
+// ---------------------------------------------------------------------------
+
+export function TokenStrip({
+  items,
+}: {
+  items: Array<{
+    label: string;
+    value: string;
+    onChange: (v: string) => void;
+    visual?: React.ReactNode;
+  }>;
+}) {
+  const theme = useTheme();
+  return (
+    <div className="styleg-token-strip">
+      {items.map((item) => (
+        <div key={item.label} className="styleg-token-item">
+          <span className="styleg-token-label" style={{ color: theme.textMuted }}>
+            {item.label}
+          </span>
+          {item.visual ? (
+            <span className="styleg-token-visual">{item.visual}</span>
+          ) : null}
+          <input
+            className="styleg-input mono"
+            style={{ ...inputStyle(theme), width: 120 }}
+            value={item.value}
+            spellCheck={false}
+            onChange={(e) => item.onChange(e.target.value)}
+          />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Scale ladder — compact type scale inputs
+// ---------------------------------------------------------------------------
+
+export function ScaleLadder({
+  steps,
+}: {
+  steps: Array<{
+    label: string;
+    value: string;
+    onChange: (v: string) => void;
+    specimen?: React.ReactNode;
+  }>;
+}) {
+  const theme = useTheme();
+  return (
+    <div className="styleg-scale-ladder">
+      {steps.map((step) => (
+        <div key={step.label} className="styleg-scale-step">
+          <span className="styleg-scale-label" style={{ color: theme.textMuted }}>
+            {step.label}
+          </span>
+          <input
+            className="styleg-input mono"
+            style={{ ...inputStyle(theme), width: 160 }}
+            value={step.value}
+            spellCheck={false}
+            onChange={(e) => step.onChange(e.target.value)}
+          />
+          {step.specimen ? (
+            <span className="styleg-scale-specimen">{step.specimen}</span>
+          ) : null}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Accordion — collapsible section
+// ---------------------------------------------------------------------------
+
+export function Accordion({
+  label,
+  defaultOpen = false,
+  children,
+}: {
+  label: string;
+  defaultOpen?: boolean;
+  children: React.ReactNode;
+}) {
+  const theme = useTheme();
+  const [open, setOpen] = useState(defaultOpen);
+
+  return (
+    <div className="styleg-accordion" style={{ background: theme.bgSecondary }}>
+      <button
+        type="button"
+        className="styleg-accordion-header"
+        style={{ color: theme.textPrimary }}
+        onClick={() => setOpen((prev) => !prev)}
+      >
+        <span
+          className={`styleg-accordion-caret${open ? ' open' : ''}`}
+          style={{ color: theme.textMuted }}
+        >
+          <Icon name="chevron" size={10} />
+        </span>
+        {label}
+      </button>
+      {open ? <div className="styleg-accordion-body">{children}</div> : null}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Colour
 // ---------------------------------------------------------------------------
 
-/** Green / amber / red for a contrast verdict, using the host theme's colours. */
 function verdictColor(theme: ReturnType<typeof useTheme>, ratio: number | null): string {
   const result = verdict(ratio);
   if (result === 'pass') return theme.success;
@@ -204,13 +423,6 @@ function verdictColor(theme: ReturnType<typeof useTheme>, ratio: number | null):
   return theme.textMuted;
 }
 
-/**
- * A colour with its hex, a native picker, and — when a partner colour is given
- * — the WCAG contrast ratio between them.
- *
- * The ratio is the point: it's the difference between choosing a colour and
- * choosing a colour that works.
- */
 export function ColorField({
   label,
   value,
@@ -226,7 +438,6 @@ export function ColorField({
   against?: string;
   againstLabel?: string;
   hint?: string;
-  /** Show the number without judging it — see the Ratio note in preview.tsx. */
   advisory?: boolean;
 }) {
   const theme = useTheme();
@@ -239,9 +450,6 @@ export function ColorField({
         <input
           type="color"
           className="styleg-swatch-input"
-          // A native colour input only accepts #rrggbb; fall back to black for
-          // anything else (a var() or oklch() picked up by a project scan) so
-          // the control still renders instead of throwing.
           value={isHex ? normaliseHex(value) : '#000000'}
           onChange={(event) => onChange(event.target.value)}
           title={`Pick ${label.toLowerCase()}`}
@@ -267,7 +475,6 @@ export function ColorField({
   );
 }
 
-/** `#abc` → `#aabbcc`, and add a missing hash. Native pickers need the long form. */
 function normaliseHex(input: string): string {
   const hex = input.trim().replace(/^#/, '');
   if (hex.length === 3) {
@@ -280,14 +487,6 @@ function normaliseHex(input: string): string {
 // Chip lists
 // ---------------------------------------------------------------------------
 
-/**
- * An editable list of short strings — banned words, CTA examples, the Never
- * rules.
- *
- * The draft text lives in local state on purpose: it is genuinely transient
- * (nothing outside this component cares about a half-typed rule) and keeping it
- * out of the guide avoids a re-render of the whole preview on every keystroke.
- */
 export function ChipList({
   label,
   values,
@@ -368,13 +567,6 @@ export function ChipList({
 
 const WEIGHT_OPTIONS = [300, 400, 500, 600, 700, 800, 900];
 
-/**
- * Pick a family, say whether it comes from Google Fonts, and choose weights.
- *
- * The family is a free-text input backed by a `<datalist>` rather than a
- * `<select>`: the curated list is a strong suggestion, but a site using a
- * self-hosted or system face still has to be describable.
- */
 export function FontPicker({
   label,
   value,
@@ -393,7 +585,6 @@ export function FontPicker({
     const next = value.weights.includes(weight)
       ? value.weights.filter((item) => item !== weight)
       : [...value.weights, weight].sort((a, b) => a - b);
-    // Never end up with zero weights — that would produce a broken font URL.
     onChange({ ...value, weights: next.length ? next : [400] });
   };
 
@@ -412,7 +603,6 @@ export function FontPicker({
             const known = GOOGLE_FONTS.find(
               (entry) => entry.family.toLowerCase() === family.trim().toLowerCase()
             );
-            // Picking a known family fills in its sensible fallback and weights.
             onChange(
               known
                 ? { family: known.family, google: true, weights: known.weights, fallback: known.fallback }
@@ -436,7 +626,15 @@ export function FontPicker({
       </div>
 
       <div className="styleg-row" style={{ marginTop: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11, color: theme.textMuted }}>
+        <label
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 5,
+            fontSize: 11,
+            color: theme.textMuted,
+          }}
+        >
           <input
             type="checkbox"
             checked={value.google}

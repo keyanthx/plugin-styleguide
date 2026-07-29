@@ -16,12 +16,12 @@ paste-ready CSS block using this project's own variable names.
 | | |
 |---|---|
 | **Scan this project** | Reads `css/style.css` or `app/globals.css`, `SITE.md` and `package.json`, and fills the form with the tokens the site actually uses. |
-| **Draft with Claude** | Runs the `claude` CLI already on your machine and asks it to propose a palette, type pairing and voice. Falls back to writing a brief for Ship Studio's own agent terminal if the CLI isn't reachable. |
+| **Draft with an AI runner** | Runs the `claude`, `opencode`, `codex` or `gemini` CLI that's on your machine (whichever is available — pick from a dropdown) and asks it to propose a palette, type pairing. Falls back to writing a brief for Ship Studio's own agent terminal if none of the CLIs are reachable. The provider choice persists in storage. |
 | **Presets** | The five font/palette directions from the `design-direction` skill. |
 | **Blank** | Neutral defaults, always available. |
 
-**Nine tabs** covering brand, colour, typography (Google Fonts), layout and
-section architecture, components, voice and tone, motion, imagery,
+**Eight tabs** covering brand, colour, typography (Google Fonts), layout and
+section architecture, components, motion, imagery,
 accessibility, and the always/never rules — with a live preview beside them
 showing real swatches, contrast ratios, type at its actual `clamp()` size in the
 actual font, and buttons in the site's own styling.
@@ -55,10 +55,11 @@ the Export tab.
 
 ```bash
 npm install
-npm run preview     # the whole UI in a browser: fake project, no Ship Studio
-npm run test        # the pure layers — model, contrast, scan, document
+npm run dev          # the whole UI in a browser on port 3656 (or Ship Studio's port)
+npm run test         # the pure layers — model, contrast, scan, document
 npm run typecheck
-npm run build       # writes dist/index.js — commit it
+npm run build        # writes dist/index.js — commit it
+npm run build:watch  # auto-rebuild on src changes (for Link Dev Plugin loop)
 ```
 
 Then in Ship Studio: **Plugins → Plugin Manager → Link Dev Plugin** and pick this

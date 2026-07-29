@@ -159,7 +159,7 @@ function tierLabel(tier: Tier): string {
 // ---------------------------------------------------------------------------
 
 export function buildGuide(guide: StyleGuide): string {
-  const { meta, brand, color, type, layout, components, voice, motion, imagery, a11y, rules } = guide;
+  const { meta, brand, color, type, layout, components, motion, imagery, a11y, rules } = guide;
 
   const adjectives = clean(brand.adjectives);
   const fontLink = googleFontsLinkTag(
@@ -279,15 +279,6 @@ ${section(
   line('Footer', components.footer)
 )}
 
-## Voice and tone
-
-${section(
-  line('Tone', voice.tone),
-  line('Headline length', `${voice.headlineMaxWords} words maximum.`)
-)}
-
-${clean(voice.ctaExamples).length ? `**Calls to action — use these, or write in this register**\n\n${bullets(voice.ctaExamples)}\n` : ''}
-${clean(voice.bannedWords).length ? `**Banned words** — never use these, in any form:\n\n${clean(voice.bannedWords).map((word) => `\`${word}\``).join(', ')}\n` : ''}
 ## Motion, imagery and accessibility
 
 **Motion**

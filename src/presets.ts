@@ -19,6 +19,10 @@ export interface StylePreset {
   blurb: string;
   /** Three adjectives to start from — the user is expected to rewrite these. */
   adjectives: string[];
+  /** 3 colour hexes [bg, secondary, accent] for the preset card preview. */
+  swatches: [string, string, string];
+  /** Display Family · Body Family line for the card. */
+  fontPair: string;
   patch: DeepPartial<StyleGuide>;
 }
 
@@ -33,6 +37,8 @@ export const STYLE_PRESETS: StylePreset[] = [
     label: 'Modern & clean',
     blurb: 'Space Grotesk + DM Sans · cool neutrals, deep teal accent',
     adjectives: ['precise', 'calm', 'current'],
+    swatches: ['#fbfbfa', '#eef0f2', '#0e7c7b'],
+    fontPair: 'Space Grotesk · DM Sans',
     patch: {
       color: {
         bg: '#fbfbfa',
@@ -55,6 +61,8 @@ export const STYLE_PRESETS: StylePreset[] = [
     label: 'Elegant & refined',
     blurb: 'Fraunces + Work Sans · warm paper, bronze accent',
     adjectives: ['warm', 'considered', 'unhurried'],
+    swatches: ['#faf8f5', '#ece5da', '#8c5a3c'],
+    fontPair: 'Fraunces · Work Sans',
     patch: {
       color: {
         bg: '#faf8f5',
@@ -78,6 +86,8 @@ export const STYLE_PRESETS: StylePreset[] = [
     label: 'Bold & energetic',
     blurb: 'Archivo Black + Albert Sans · near-black, acid accent',
     adjectives: ['bold', 'direct', 'confident'],
+    swatches: ['#111111', '#1d1d1d', '#d8f526'],
+    fontPair: 'Archivo Black · Albert Sans',
     patch: {
       color: {
         bg: '#111111',
@@ -105,6 +115,8 @@ export const STYLE_PRESETS: StylePreset[] = [
     label: 'Warm & approachable',
     blurb: 'Poppins + Nunito Sans · cream, terracotta accent',
     adjectives: ['friendly', 'clear', 'human'],
+    swatches: ['#fffbf5', '#fdefdd', '#e07a3f'],
+    fontPair: 'Poppins · Nunito Sans',
     patch: {
       color: {
         bg: '#fffbf5',
@@ -129,6 +141,8 @@ export const STYLE_PRESETS: StylePreset[] = [
     label: 'Editorial / cultural',
     blurb: 'Unbounded + Figtree · newsprint grey, crimson accent',
     adjectives: ['expressive', 'organised', 'public'],
+    swatches: ['#f4f2ed', '#e2dfd6', '#b3123c'],
+    fontPair: 'Unbounded · Figtree',
     patch: {
       color: {
         bg: '#f4f2ed',

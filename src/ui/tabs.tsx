@@ -1,232 +1,71 @@
 /**
- * The form itself, one component per tab.
- *
- * These are deliberately dumb: they receive the current guide and a `patch`
- * function, and never own any part of it. All state lives in `index.tsx`, which
- * is what keeps the preview and the exported document in lockstep with what the
- * fields show.
+ * Section components, one per nav item.
+ * These receive the current guide and a `patch` function.
  */
+import { useState } from 'react';
 import { useTheme } from '../context.ts';
 import {
+  Accordion,
+  Badge,
   ChipList,
   ColorField,
   Field,
   FontPicker,
+  IconPicker,
   Note,
   NumberInput,
+  ScaleLadder,
   SectionTitle,
   Select,
   TextArea,
   TextInput,
+  ToggleButtons,
+  TokenStrip,
 } from './fields.tsx';
-import { STYLE_PRESETS } from '../presets.ts';
+import { Icon } from './icons.tsx';
+import { fontStack } from '../fonts.ts';
 import type { Archetype, DeepPartial, HeadingCase, StyleGuide, Tier } from '../model.ts';
 
-export type TabId =
-  | 'start'
-  | 'brand'
-  | 'colour'
-  | 'type'
-  | 'layout'
-  | 'components'
-  | 'voice'
-  | 'rules'
-  | 'export';
-
-export const TABS: Array<{ id: TabId; label: string }> = [
-  { id: 'start', label: 'Start' },
-  { id: 'brand', label: 'Brand' },
-  { id: 'colour', label: 'Colour' },
-  { id: 'type', label: 'Type' },
-  { id: 'layout', label: 'Layout' },
-  { id: 'components', label: 'Components' },
-  { id: 'voice', label: 'Voice' },
-  { id: 'rules', label: 'Rules' },
-  { id: 'export', label: 'Export' },
-];
-
-/** Every tab receives these. */
-export interface TabProps {
+/** Every section receives these. */
+export interface SectionProps {
   guide: StyleGuide;
   patch: (value: DeepPartial<StyleGuide>) => void;
 }
 
 // ---------------------------------------------------------------------------
-// Start
+// Direction — Brand + Voice merged
 // ---------------------------------------------------------------------------
 
-export interface StartProps extends TabProps {
-  onScan: () => void;
-  onPreset: (presetId: string) => void;
-  onArchetypeDefaults: () => void;
-  onDraftWithClaude: () => void;
-  onAskAgent: () => void;
-  onImportDraft: () => void;
-  onReset: () => void;
-  description: string;
-  onDescriptionChange: (value: string) => void;
-  busy: string | null;
-  scanReport: { found: string[]; missing: string[] } | null;
-}
-
-export function StartTab(props: StartProps) {
-  const theme = useTheme();
-  const { busy } = props;
-
-  const card = {
-    background: theme.bgSecondary,
-    color: theme.textPrimary,
-    border: `1px solid ${theme.border}`,
-  };
-
-  return (
-    <div>
-      <Note>
-        Four ways in. They stack — scan the project first, then let AI fill the gaps, then adjust
-        anything by hand. Nothing here is final; every value stays editable.
-      </Note>
-
-      <SectionTitle>1 · Read what's already there</SectionTitle>
-      <button
-        type="button"
-        className="styleg-card"
-        style={card}
-        onClick={props.onScan}
-        disabled={busy !== null}
-      >
-        <strong>{busy === 'scan' ? 'Scanning…' : 'Scan this project'}</strong>
-        <span style={{ color: theme.textMuted }}>
-          Reads the stylesheet, SITE.md and package.json, and fills the form with the tokens the site
-          actually uses.
-        </span>
-      </button>
-
-      {props.scanReport ? (
-        <div style={{ marginTop: 8, fontSize: 11, color: theme.textMuted, lineHeight: 1.6 }}>
-          {props.scanReport.found.map((item) => (
-            <div key={item}>✓ {item}</div>
-          ))}
-          {props.scanReport.missing.map((item) => (
-            <div key={item}>· {item}</div>
-          ))}
-        </div>
-      ) : null}
-
-      <SectionTitle>2 · Let AI draft the rest</SectionTitle>
-      <Field
-        label="Describe this site in a sentence or two"
-        hint="Who it's for, what it does, and how it should feel. The more specific, the less generic the draft."
-      >
-        <TextArea
-          value={props.description}
-          onChange={props.onDescriptionChange}
-          rows={3}
-          placeholder="A four-person architecture practice in Munich. Restrained, image-led, aimed at private clients planning a renovation."
-        />
-      </Field>
-
-      <div className="styleg-row" style={{ marginBottom: 8 }}>
-        <button
-          type="button"
-          className="styleg-btn"
-          style={{ background: theme.action, color: theme.actionText }}
-          onClick={props.onDraftWithClaude}
-          disabled={busy !== null}
-        >
-          {busy === 'draft' ? <span className="styleg-spinner" /> : null}
-          {busy === 'draft' ? 'Claude is drafting…' : 'Draft with Claude'}
-        </button>
-        <button
-          type="button"
-          className="styleg-btn"
-          style={{ background: theme.bgTertiary, color: theme.textSecondary }}
-          onClick={props.onAskAgent}
-          disabled={busy !== null}
-        >
-          Ask the agent instead
-        </button>
-        <button
-          type="button"
-          className="styleg-btn"
-          style={{ background: theme.bgTertiary, color: theme.textSecondary }}
-          onClick={props.onImportDraft}
-          disabled={busy !== null}
-        >
-          Import draft
-        </button>
-      </div>
-      <p className="styleg-hint" style={{ color: theme.textMuted, marginBottom: 4 }}>
-        <strong>Draft with Claude</strong> runs the <code>claude</code> CLI on your machine and uses
-        your normal Claude usage — it can take up to a minute. <strong>Ask the agent instead</strong>{' '}
-        writes the same brief to <code>.shipstudio/styleguide/brief.md</code> and hands it to the
-        terminal; press <strong>Import draft</strong> once the agent has written its answer.
-      </p>
-
-      <SectionTitle>3 · Or start from a direction</SectionTitle>
-      <div className="styleg-cards">
-        {STYLE_PRESETS.map((preset) => (
-          <button
-            key={preset.id}
-            type="button"
-            className="styleg-card"
-            style={card}
-            onClick={() => props.onPreset(preset.id)}
-            disabled={busy !== null}
-          >
-            <strong>{preset.label}</strong>
-            <span style={{ color: theme.textMuted }}>{preset.blurb}</span>
-          </button>
-        ))}
-      </div>
-
-      <SectionTitle>4 · Apply archetype conventions</SectionTitle>
-      <p className="styleg-hint" style={{ color: theme.textMuted, marginTop: 0, marginBottom: 8 }}>
-        Fills the section architecture, grid habits, imagery and motion budget for a{' '}
-        <strong>{props.guide.brand.archetype}</strong> site. Change the archetype on the Brand tab
-        first if that's not right.
-      </p>
-      <button
-        type="button"
-        className="styleg-btn"
-        style={{ background: theme.bgTertiary, color: theme.textSecondary }}
-        onClick={props.onArchetypeDefaults}
-        disabled={busy !== null}
-      >
-        Apply {props.guide.brand.archetype} conventions
-      </button>
-
-      <SectionTitle>Start over</SectionTitle>
-      <button
-        type="button"
-        className="styleg-btn"
-        style={{ background: theme.bgTertiary, color: theme.error }}
-        onClick={props.onReset}
-        disabled={busy !== null}
-      >
-        Reset to a blank guide
-      </button>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Brand
-// ---------------------------------------------------------------------------
-
-const ARCHETYPE_OPTIONS: Array<{ value: Archetype; label: string }> = [
-  { value: 'marketing', label: 'Marketing — convert visitors' },
-  { value: 'architecture', label: 'Architecture / portfolio — let the work speak' },
-  { value: 'agency', label: 'Agency / studio — the site is the portfolio piece' },
-  { value: 'culture', label: 'Culture — museums, theatres, festivals' },
-  { value: 'other', label: 'Other' },
+const ARCHETYPE_ITEMS: Array<{
+  value: Archetype;
+  label: string;
+  icon: import('./icons.tsx').IconName;
+  sub: string;
+}> = [
+  { value: 'marketing', label: 'Marketing', icon: 'chart', sub: 'Convert visitors' },
+  { value: 'architecture', label: 'Architecture', icon: 'building', sub: 'Let the work speak' },
+  { value: 'agency', label: 'Agency', icon: 'cube', sub: 'Site is the portfolio' },
+  { value: 'culture', label: 'Culture', icon: 'ticket', sub: 'Museums, festivals' },
+  { value: 'other', label: 'Other', icon: 'dots', sub: '' },
 ];
 
-export function BrandTab({ guide, patch }: TabProps) {
+const CASE_TOGGLE_ITEMS: Array<{
+  value: HeadingCase;
+  label: string;
+  icon: import('./icons.tsx').IconName;
+}> = [
+  { value: 'sentence', label: 'Sentence case', icon: 'case-sentence' },
+  { value: 'title', label: 'Title Case', icon: 'case-title' },
+];
+
+export function DirectionTab({ guide, patch }: SectionProps) {
   const setAdjective = (index: number, value: string) => {
     const adjectives = [...guide.brand.adjectives];
     adjectives[index] = value;
     patch({ brand: { adjectives } });
   };
+
+  const hasMemorableMove = Boolean(guide.brand.memorableMove.trim());
 
   return (
     <div>
@@ -239,8 +78,50 @@ export function BrandTab({ guide, patch }: TabProps) {
       </Field>
 
       <Field
+        label={
+          <>
+            The one memorable move{' '}
+            {!hasMemorableMove ? <Badge tone="accent">the one brand lever</Badge> : null}
+          </>
+        }
+        hint="A single distinctive choice, executed precisely, beats five timid ones. Everything else on the page stays quieter than this."
+      >
+        <TextArea
+          value={guide.brand.memorableMove}
+          onChange={(memorableMove) => patch({ brand: { memorableMove } })}
+          rows={2}
+          hero
+          placeholder="An oversized typographic hero with no image at all"
+        />
+      </Field>
+
+      <Field
+        label="Direction — one sentence"
+        hint='"This site is [adjectives], expressed through [type], [palette], and [the memorable move]."'
+      >
+        <TextArea
+          value={guide.brand.direction}
+          onChange={(direction) => patch({ brand: { direction } })}
+          rows={3}
+          hero
+        />
+      </Field>
+
+      <Field label="Tone" hint="How this site sounds. One or two sentences.">
+        <TextArea
+          value={guide.voice.tone}
+          onChange={(tone) => patch({ voice: { tone } })}
+          rows={3}
+          hero
+          placeholder="Plain and specific. Short sentences. Explains rather than sells, and never uses an exclamation mark."
+        />
+      </Field>
+
+      <SectionTitle>Identity</SectionTitle>
+
+      <Field
         label="Three adjectives"
-        hint="Every visual decision has to be defensible against these. Plain words a person would use — not marketing language."
+        hint="Every visual decision has to be defensible against these. Plain words a person would use."
       >
         <div className="styleg-row">
           {[0, 1, 2].map((index) => (
@@ -255,9 +136,9 @@ export function BrandTab({ guide, patch }: TabProps) {
       </Field>
 
       <Field label="Archetype" hint="Decides the section architecture and layout conventions.">
-        <Select
+        <IconPicker
           value={guide.brand.archetype}
-          options={ARCHETYPE_OPTIONS}
+          items={ARCHETYPE_ITEMS}
           onChange={(archetype) => patch({ brand: { archetype } })}
         />
       </Field>
@@ -270,47 +151,96 @@ export function BrandTab({ guide, patch }: TabProps) {
         />
       </Field>
 
-      <Field
-        label="The one memorable move"
-        hint="A single distinctive choice, executed precisely, beats five timid ones. Everything else on the page stays quieter than this."
-      >
-        <TextArea
-          value={guide.brand.memorableMove}
-          onChange={(memorableMove) => patch({ brand: { memorableMove } })}
-          rows={2}
-          placeholder="An oversized typographic hero with no image at all"
-        />
-      </Field>
+      <SectionTitle>Voice register</SectionTitle>
 
-      <Field
-        label="Direction — one sentence"
-        hint='"This site is [adjectives], expressed through [type], [palette], and [the memorable move]."'
-      >
-        <TextArea
-          value={guide.brand.direction}
-          onChange={(direction) => patch({ brand: { direction } })}
-          rows={3}
-        />
-      </Field>
+      <div className="styleg-grid-2">
+        <Field label="Headline max words" hint="Hard cap stops 14-word headlines.">
+          <NumberInput
+            value={guide.voice.headlineMaxWords}
+            onChange={(headlineMaxWords) => patch({ voice: { headlineMaxWords } })}
+          />
+        </Field>
+        <Field label="Heading case">
+          <ToggleButtons
+            value={guide.type.headingCase}
+            items={CASE_TOGGLE_ITEMS}
+            onChange={(headingCase) => patch({ type: { headingCase } })}
+          />
+        </Field>
+      </div>
+
+      <ChipList
+        label="Call-to-action examples"
+        values={guide.voice.ctaExamples}
+        onChange={(ctaExamples) => patch({ voice: { ctaExamples } })}
+        placeholder="See the projects"
+        hint="Real button labels in this site's register. An AI copies the register more reliably than it follows a description of it."
+      />
+
+      <ChipList
+        label="Banned words"
+        values={guide.voice.bannedWords}
+        onChange={(bannedWords) => patch({ voice: { bannedWords } })}
+        placeholder="seamless"
+        hint="Never to appear, in any form. The defaults are the usual marketing-fluff offenders."
+      />
     </div>
   );
 }
 
 // ---------------------------------------------------------------------------
-// Colour
+// Tokens — Colour / Type / Layout as internal sub-tabs
 // ---------------------------------------------------------------------------
 
-export function ColourTab({ guide, patch }: TabProps) {
+type TokenSubTab = 'colour' | 'type' | 'layout';
+
+const TOKEN_SUBTABS: Array<{ id: TokenSubTab; label: string }> = [
+  { id: 'colour', label: 'Colour' },
+  { id: 'type', label: 'Type' },
+  { id: 'layout', label: 'Layout' },
+];
+
+export function TokensTab({ guide, patch }: SectionProps) {
+  const [sub, setSub] = useState<TokenSubTab>('colour');
+  const theme = useTheme();
+
+  return (
+    <div>
+      <div className="styleg-subtabs">
+        {TOKEN_SUBTABS.map((item) => (
+          <button
+            key={item.id}
+            className="styleg-subtab"
+            style={{
+              background: sub === item.id ? theme.action : theme.bgTertiary,
+              color: sub === item.id ? theme.actionText : theme.textMuted,
+            }}
+            onClick={() => setSub(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      {sub === 'colour' ? <ColourSection guide={guide} patch={patch} /> : null}
+      {sub === 'type' ? <TypeSection guide={guide} patch={patch} /> : null}
+      {sub === 'layout' ? <LayoutSection guide={guide} patch={patch} /> : null}
+    </div>
+  );
+}
+
+// ---- Colour sub-section ----
+
+function ColourSection({ guide, patch }: SectionProps) {
   const { color } = guide;
-  const set = (key: keyof StyleGuide['color'], value: string) =>
-    patch({ color: { [key]: value } as DeepPartial<StyleGuide>['color'] });
+  const set = (key: keyof typeof color, value: string) =>
+    patch({ color: { [key]: value } as DeepPartial<typeof color> });
 
   return (
     <div>
       <Note>
-        60 / 30 / 10: the background dominates, secondary surfaces break up the page, and the accent
-        appears only on CTAs, links and highlights. The number beside each pair is its contrast
-        ratio — 4.5:1 is the minimum for body text.
+        60 / 30 / 10: background dominates, secondary surfaces break up the page, accent only on CTAs
+        and links. Contrast ratios check readability — 4.5:1 is the minimum for body text.
       </Note>
 
       <SectionTitle>60% · dominant</SectionTitle>
@@ -352,56 +282,54 @@ export function ColourTab({ guide, patch }: TabProps) {
       />
 
       <SectionTitle>Supporting</SectionTitle>
-      <ColorField
-        label="Border"
-        value={color.border}
-        onChange={(v) => set('border', v)}
-        against={color.bg}
-        againstLabel="the background"
-        advisory
-        hint="A decorative hairline can sit well below 3:1. Only a border that outlines an input has to reach it."
-      />
-      <ColorField
-        label="Muted"
-        value={color.muted}
-        onChange={(v) => set('muted', v)}
-        against={color.bg}
-        againstLabel="the background"
-        hint="Captions and metadata. Still has to be readable."
-      />
+      <div className="styleg-grid-2">
+        <ColorField
+          label="Border"
+          value={color.border}
+          onChange={(v) => set('border', v)}
+          against={color.bg}
+          againstLabel="the background"
+          advisory
+          hint="Decorative hairline can sit below 3:1. Only a border that outlines an input has to reach it."
+        />
+        <ColorField
+          label="Muted"
+          value={color.muted}
+          onChange={(v) => set('muted', v)}
+          against={color.bg}
+          againstLabel="the background"
+          hint="Captions and metadata."
+        />
+      </div>
 
       <ChipList
         label="Usage rules"
         values={color.usage}
         onChange={(usage) => patch({ color: { usage } })}
         placeholder="Accent never fills a full section"
-        hint="Where each colour may and may not be used. This is what stops an AI painting a hero in the accent."
+        hint="Where each colour may and may not be used. This stops an AI painting a hero in the accent."
       />
     </div>
   );
 }
 
-// ---------------------------------------------------------------------------
-// Type
-// ---------------------------------------------------------------------------
+// ---- Type sub-section ----
 
-const CASE_OPTIONS: Array<{ value: HeadingCase; label: string }> = [
-  { value: 'sentence', label: 'Sentence case — "Our new studio"' },
-  { value: 'title', label: 'Title Case — "Our New Studio"' },
-];
-
-export function TypeTab({ guide, patch }: TabProps) {
+function TypeSection({ guide, patch }: SectionProps) {
   const { type } = guide;
-  const setScale = (key: keyof StyleGuide['type']['scale'], value: string) =>
-    patch({ type: { scale: { [key]: value } } as DeepPartial<StyleGuide>['type'] });
+  const setScale = (key: keyof typeof type.scale, value: string) =>
+    patch({ type: { scale: { [key]: value } } as DeepPartial<typeof type> });
+
+  const displayStack = fontStack(type.display.family, type.display.fallback);
 
   return (
     <div>
+      <SectionTitle>Type pair</SectionTitle>
       <FontPicker
         label="Display / headings"
         value={type.display}
         onChange={(display) => patch({ type: { display } })}
-        hint="Start typing to search the curated Google Fonts list, or type any family name for a self-hosted face."
+        hint="Start typing to search the curated Google Fonts list."
       />
       <FontPicker
         label="Body"
@@ -411,36 +339,62 @@ export function TypeTab({ guide, patch }: TabProps) {
       />
 
       <SectionTitle>Scale</SectionTitle>
-      <Note>
-        <code>clamp(min, preferred, max)</code> grows the size with the viewport — one value covers
-        mobile and desktop, so there are no breakpoint overrides to keep in sync.
-      </Note>
-      <Field label="--text-xl · h1">
-        <TextInput value={type.scale.xl} onChange={(v) => setScale('xl', v)} mono />
-      </Field>
-      <Field label="--text-lg · h2">
-        <TextInput value={type.scale.lg} onChange={(v) => setScale('lg', v)} mono />
-      </Field>
-      <Field label="--text-md · h3 and lead paragraphs">
-        <TextInput value={type.scale.md} onChange={(v) => setScale('md', v)} mono />
-      </Field>
-      <div className="styleg-grid-2">
-        <Field label="--text-base · body">
-          <TextInput value={type.scale.base} onChange={(v) => setScale('base', v)} mono />
-        </Field>
-        <Field label="--text-small · captions">
-          <TextInput value={type.scale.small} onChange={(v) => setScale('small', v)} mono />
-        </Field>
-      </div>
+      <ScaleLadder
+        steps={[
+          {
+            label: 'h1',
+            value: type.scale.xl,
+            onChange: (v) => setScale('xl', v),
+            specimen: (
+              <span style={{ fontFamily: displayStack, fontSize: tryResolveClamp(type.scale.xl), lineHeight: 1.1 }}>
+                Ag
+              </span>
+            ),
+          },
+          {
+            label: 'h2',
+            value: type.scale.lg,
+            onChange: (v) => setScale('lg', v),
+            specimen: (
+              <span style={{ fontFamily: displayStack, fontSize: tryResolveClamp(type.scale.lg), lineHeight: 1.1 }}>
+                Ag
+              </span>
+            ),
+          },
+          {
+            label: 'h3',
+            value: type.scale.md,
+            onChange: (v) => setScale('md', v),
+            specimen: (
+              <span style={{ fontFamily: displayStack, fontSize: tryResolveClamp(type.scale.md), lineHeight: 1.2 }}>
+                Ag
+              </span>
+            ),
+          },
+          {
+            label: 'body',
+            value: type.scale.base,
+            onChange: (v) => setScale('base', v),
+            specimen: (
+              <span style={{ fontSize: tryResolveCssSize(type.scale.base), lineHeight: 1 }}>
+                Ag
+              </span>
+            ),
+          },
+          {
+            label: 'small',
+            value: type.scale.small,
+            onChange: (v) => setScale('small', v),
+            specimen: (
+              <span style={{ fontSize: tryResolveCssSize(type.scale.small), lineHeight: 1 }}>
+                Ag
+              </span>
+            ),
+          },
+        ]}
+      />
 
-      <SectionTitle>Rules</SectionTitle>
-      <Field label="Heading case">
-        <Select
-          value={type.headingCase}
-          options={CASE_OPTIONS}
-          onChange={(headingCase) => patch({ type: { headingCase } })}
-        />
-      </Field>
+      <SectionTitle>Reading settings</SectionTitle>
       <div className="styleg-grid-2">
         <Field label="Body line height">
           <TextInput
@@ -471,49 +425,73 @@ export function TypeTab({ guide, patch }: TabProps) {
   );
 }
 
-// ---------------------------------------------------------------------------
-// Layout
-// ---------------------------------------------------------------------------
+// ---- Layout sub-section ----
 
-export function LayoutTab({ guide, patch }: TabProps) {
+function LayoutSection({ guide, patch }: SectionProps) {
   const { layout } = guide;
-  const set = (key: keyof StyleGuide['layout'], value: string) =>
-    patch({ layout: { [key]: value } as DeepPartial<StyleGuide>['layout'] });
+  const set = (key: keyof typeof layout, value: string) =>
+    patch({ layout: { [key]: value } as DeepPartial<typeof layout> });
 
   return (
     <div>
-      <div className="styleg-grid-2">
-        <Field label="Content max width">
-          <TextInput value={layout.maxWidth} onChange={(v) => set('maxWidth', v)} mono />
-        </Field>
-        <Field label="Corner radius">
-          <TextInput value={layout.radius} onChange={(v) => set('radius', v)} mono />
-        </Field>
-        <Field label="Section rhythm">
-          <TextInput value={layout.sectionSpace} onChange={(v) => set('sectionSpace', v)} mono />
-        </Field>
-        <Field label="Horizontal gutter">
-          <TextInput value={layout.gutter} onChange={(v) => set('gutter', v)} mono />
-        </Field>
-      </div>
-
-      <Field
-        label="Grid and rhythm"
-        hint="How the page is built and where it's allowed to break its own grid. One idea per line."
-      >
-        <TextArea value={layout.gridNotes} onChange={(v) => set('gridNotes', v)} rows={4} />
-      </Field>
+      <SectionTitle>Spacing tokens</SectionTitle>
+      <TokenStrip
+        items={[
+          {
+            label: 'maxW',
+            value: layout.maxWidth,
+            onChange: (v) => set('maxWidth', v),
+            visual: <Icon name="ruler" size={14} />,
+          },
+          {
+            label: 'gap',
+            value: layout.sectionSpace,
+            onChange: (v) => set('sectionSpace', v),
+            visual: <Icon name="arrows-v" size={14} />,
+          },
+          {
+            label: 'gutter',
+            value: layout.gutter,
+            onChange: (v) => set('gutter', v),
+            visual: <Icon name="gap" size={14} />,
+          },
+          {
+            label: 'radius',
+            value: layout.radius,
+            onChange: (v) => set('radius', v),
+            visual: (
+              <span
+                style={{
+                  display: 'inline-block',
+                  width: 18,
+                  height: 18,
+                  borderRadius: layout.radius,
+                  marginRight: 2,
+                }}
+              />
+            ),
+          },
+        ]}
+      />
 
       <Field
         label="Section architecture"
-        hint="What a page is made of, in order. One line per rule — this is the single most useful thing you can tell an AI about a page."
+        hint="What a page is made of, in order. This is the single most useful thing you can tell an AI about a page. One line per rule."
       >
         <TextArea
           value={layout.sectionArchitecture}
           onChange={(v) => set('sectionArchitecture', v)}
           rows={8}
+          hero
           placeholder="Homepage, in order: hero → proof → problem → solution → how it works → testimonials → FAQ → final CTA."
         />
+      </Field>
+
+      <Field
+        label="Grid and rhythm"
+        hint="How the page is built and where it's allowed to break its own grid."
+      >
+        <TextArea value={layout.gridNotes} onChange={(v) => set('gridNotes', v)} rows={4} />
       </Field>
     </div>
   );
@@ -523,12 +501,12 @@ export function LayoutTab({ guide, patch }: TabProps) {
 // Components
 // ---------------------------------------------------------------------------
 
-export function ComponentsTab({ guide, patch }: TabProps) {
+export function ComponentsTab({ guide, patch }: SectionProps) {
   const { components } = guide;
-  const setButtons = (value: DeepPartial<StyleGuide['components']['buttons']>) =>
+  const setButtons = (value: DeepPartial<typeof components.buttons>) =>
     patch({ components: { buttons: value } });
-  const set = (key: keyof StyleGuide['components'], value: string) =>
-    patch({ components: { [key]: value } as DeepPartial<StyleGuide>['components'] });
+  const set = (key: keyof typeof components, value: string) =>
+    patch({ components: { [key]: value } as DeepPartial<typeof components> });
 
   return (
     <div>
@@ -538,7 +516,7 @@ export function ComponentsTab({ guide, patch }: TabProps) {
         values={components.buttons.variants}
         onChange={(variants) => setButtons({ variants })}
         placeholder="primary"
-        hint="In order of prominence — the first is the filled one. The preview updates as you add them."
+        hint="In order of prominence — the first is the filled one."
       />
       <ChipList
         label="Sizes"
@@ -546,13 +524,15 @@ export function ComponentsTab({ guide, patch }: TabProps) {
         onChange={(sizes) => setButtons({ sizes })}
         placeholder="large"
       />
-      <Field label="Button radius">
-        <TextInput
-          value={components.buttons.radius}
-          onChange={(radius) => setButtons({ radius })}
-          mono
-        />
-      </Field>
+      <div className="styleg-grid-2">
+        <Field label="Button radius">
+          <TextInput
+            value={components.buttons.radius}
+            onChange={(radius) => setButtons({ radius })}
+            mono
+          />
+        </Field>
+      </div>
       <Field label="States" hint="Hover, focus and disabled — describe them once, precisely.">
         <TextArea
           value={components.buttons.states}
@@ -562,168 +542,161 @@ export function ComponentsTab({ guide, patch }: TabProps) {
       </Field>
 
       <SectionTitle>Everything else</SectionTitle>
-      <Field label="Links">
+
+      <Accordion label="Links" defaultOpen={Boolean(components.links.trim())}>
         <TextArea value={components.links} onChange={(v) => set('links', v)} rows={2} />
-      </Field>
-      <Field label="Forms">
+      </Accordion>
+      <Accordion label="Forms" defaultOpen={Boolean(components.forms.trim())}>
         <TextArea value={components.forms} onChange={(v) => set('forms', v)} rows={3} />
-      </Field>
-      <Field label="Cards">
+      </Accordion>
+      <Accordion label="Cards" defaultOpen={Boolean(components.cards.trim())}>
         <TextArea value={components.cards} onChange={(v) => set('cards', v)} rows={2} />
-      </Field>
-      <Field label="Navigation">
+      </Accordion>
+      <Accordion label="Navigation">
         <TextArea value={components.nav} onChange={(v) => set('nav', v)} rows={2} />
-      </Field>
-      <Field label="Footer">
+      </Accordion>
+      <Accordion label="Footer">
         <TextArea value={components.footer} onChange={(v) => set('footer', v)} rows={2} />
-      </Field>
+      </Accordion>
     </div>
   );
 }
 
 // ---------------------------------------------------------------------------
-// Voice
+// Guardrails — Always/Never promoted, MIA collapsed
 // ---------------------------------------------------------------------------
 
-export function VoiceTab({ guide, patch }: TabProps) {
-  const { voice } = guide;
-
-  return (
-    <div>
-      <Note>
-        Tokens alone still produce generic sites. This tab is what stops an AI writing in default
-        SaaS enthusiasm.
-      </Note>
-
-      <Field label="Tone" hint="How this site sounds. One or two sentences.">
-        <TextArea
-          value={voice.tone}
-          onChange={(tone) => patch({ voice: { tone } })}
-          rows={3}
-          placeholder="Plain and specific. Short sentences. Explains rather than sells, and never uses an exclamation mark."
-        />
-      </Field>
-
-      <Field
-        label="Headline maximum words"
-        hint="A hard cap. Without one, headlines drift to fourteen words."
-      >
-        <NumberInput
-          value={voice.headlineMaxWords}
-          onChange={(headlineMaxWords) => patch({ voice: { headlineMaxWords } })}
-        />
-      </Field>
-
-      <ChipList
-        label="Call-to-action examples"
-        values={voice.ctaExamples}
-        onChange={(ctaExamples) => patch({ voice: { ctaExamples } })}
-        placeholder="See the projects"
-        hint="Real button labels in this site's register. An AI copies the register far more reliably than it follows a description of it."
-      />
-
-      <ChipList
-        label="Banned words"
-        values={voice.bannedWords}
-        onChange={(bannedWords) => patch({ voice: { bannedWords } })}
-        placeholder="seamless"
-        hint="Never to appear, in any form. The defaults are the usual marketing-fluff offenders."
-      />
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Rules
-// ---------------------------------------------------------------------------
-
-export function RulesTab({ guide, patch }: TabProps) {
+export function GuardrailsTab({ guide, patch }: SectionProps) {
+  const theme = useTheme();
   const { motion, imagery, a11y, rules } = guide;
 
   return (
     <div>
-      <SectionTitle>Motion</SectionTitle>
-      <div className="styleg-grid-2">
-        <Field label="Duration">
-          <TextInput value={motion.duration} onChange={(duration) => patch({ motion: { duration } })} />
-        </Field>
-        <Field label="Easing">
-          <TextInput value={motion.easing} onChange={(easing) => patch({ motion: { easing } })} />
-        </Field>
-      </div>
-      <Field label="Effect budget" hint="How much movement this site gets in total.">
-        <TextArea
-          value={motion.effectBudget}
-          onChange={(effectBudget) => patch({ motion: { effectBudget } })}
-          rows={2}
+      <div
+        className="styleg-guardrails-block"
+        style={{
+          background: theme.bgSecondary,
+          borderColor: theme.accent,
+        }}
+      >
+        <SectionTitle>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, verticalAlign: 'middle' }}>
+            <Icon name="check-text" size={12} /> Always
+          </span>
+        </SectionTitle>
+        <ChipList
+          label=""
+          values={rules.always}
+          onChange={(always) => patch({ rules: { always } })}
+          placeholder="Always check the layout at 375px first"
         />
-      </Field>
-      <Field label="Reduced motion">
-        <TextArea
-          value={motion.reducedMotion}
-          onChange={(reducedMotion) => patch({ motion: { reducedMotion } })}
-          rows={2}
-        />
-      </Field>
-
-      <SectionTitle>Imagery</SectionTitle>
-      <Field label="Style" hint="What the photography is of, and how it looks.">
-        <TextArea value={imagery.style} onChange={(style) => patch({ imagery: { style } })} rows={2} />
-      </Field>
-      <Field label="Treatment">
-        <TextInput
-          value={imagery.treatment}
-          onChange={(treatment) => patch({ imagery: { treatment } })}
-        />
-      </Field>
-      <Field label="Aspect ratios">
-        <TextInput
-          value={imagery.aspectRatios}
-          onChange={(aspectRatios) => patch({ imagery: { aspectRatios } })}
-        />
-      </Field>
-      <Field label="Alt text rule">
-        <TextArea
-          value={imagery.altTextRule}
-          onChange={(altTextRule) => patch({ imagery: { altTextRule } })}
-          rows={2}
-        />
-      </Field>
-
-      <SectionTitle>Accessibility</SectionTitle>
-      <Field label="Minimum contrast">
-        <TextInput
-          value={a11y.contrastMin}
-          onChange={(contrastMin) => patch({ a11y: { contrastMin } })}
-        />
-      </Field>
-      <div className="styleg-grid-2">
-        <Field label="Focus ring">
-          <TextInput value={a11y.focusRing} onChange={(focusRing) => patch({ a11y: { focusRing } })} />
-        </Field>
-        <Field label="Tap targets">
-          <TextInput value={a11y.tapTarget} onChange={(tapTarget) => patch({ a11y: { tapTarget } })} />
-        </Field>
       </div>
 
-      <SectionTitle>Always / Never</SectionTitle>
-      <Note>
+      <div
+        className="styleg-guardrails-block"
+        style={{
+          background: theme.bgSecondary,
+          borderColor: theme.error,
+        }}
+      >
+        <SectionTitle>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, verticalAlign: 'middle' }}>
+            <Icon name="x-mark" size={12} /> Never
+          </span>
+        </SectionTitle>
+        <ChipList
+          label=""
+          values={rules.never}
+          onChange={(never) => patch({ rules: { never } })}
+          placeholder="Never use a drop shadow"
+        />
+      </div>
+
+      <Note tone="warn">
         The highest-leverage part of the whole document. The defaults are the anti-generic rules from
         the design-direction skill — remove any that don't apply, and add the ones specific to this
         site.
       </Note>
-      <ChipList
-        label="Always"
-        values={rules.always}
-        onChange={(always) => patch({ rules: { always } })}
-        placeholder="Always check the layout at 375px first"
-      />
-      <ChipList
-        label="Never"
-        values={rules.never}
-        onChange={(never) => patch({ rules: { never } })}
-        placeholder="Never use a drop shadow"
-      />
+
+      <Accordion label="Motion" defaultOpen={false}>
+        <div className="styleg-grid-2">
+          <Field label="Duration">
+            <TextInput
+              value={motion.duration}
+              onChange={(duration) => patch({ motion: { duration } })}
+            />
+          </Field>
+          <Field label="Easing">
+            <TextInput value={motion.easing} onChange={(easing) => patch({ motion: { easing } })} />
+          </Field>
+        </div>
+        <Field label="Effect budget" hint="How much movement this site gets in total.">
+          <TextArea
+            value={motion.effectBudget}
+            onChange={(effectBudget) => patch({ motion: { effectBudget } })}
+            rows={2}
+          />
+        </Field>
+        <Field label="Reduced motion">
+          <TextArea
+            value={motion.reducedMotion}
+            onChange={(reducedMotion) => patch({ motion: { reducedMotion } })}
+            rows={2}
+          />
+        </Field>
+      </Accordion>
+
+      <Accordion label="Imagery" defaultOpen={false}>
+        <Field label="Style" hint="What the photography is of, and how it looks.">
+          <TextArea
+            value={imagery.style}
+            onChange={(style) => patch({ imagery: { style } })}
+            rows={2}
+          />
+        </Field>
+        <Field label="Treatment">
+          <TextInput
+            value={imagery.treatment}
+            onChange={(treatment) => patch({ imagery: { treatment } })}
+          />
+        </Field>
+        <Field label="Aspect ratios">
+          <TextInput
+            value={imagery.aspectRatios}
+            onChange={(aspectRatios) => patch({ imagery: { aspectRatios } })}
+          />
+        </Field>
+        <Field label="Alt text rule">
+          <TextArea
+            value={imagery.altTextRule}
+            onChange={(altTextRule) => patch({ imagery: { altTextRule } })}
+            rows={2}
+          />
+        </Field>
+      </Accordion>
+
+      <Accordion label="Accessibility" defaultOpen={false}>
+        <Field label="Minimum contrast">
+          <TextInput
+            value={a11y.contrastMin}
+            onChange={(contrastMin) => patch({ a11y: { contrastMin } })}
+          />
+        </Field>
+        <div className="styleg-grid-2">
+          <Field label="Focus ring">
+            <TextInput
+              value={a11y.focusRing}
+              onChange={(focusRing) => patch({ a11y: { focusRing } })}
+            />
+          </Field>
+          <Field label="Tap targets">
+            <TextInput
+              value={a11y.tapTarget}
+              onChange={(tapTarget) => patch({ a11y: { tapTarget } })}
+            />
+          </Field>
+        </div>
+      </Accordion>
     </div>
   );
 }
@@ -732,18 +705,20 @@ export function RulesTab({ guide, patch }: TabProps) {
 // Export
 // ---------------------------------------------------------------------------
 
-const TIER_OPTIONS: Array<{ value: Tier; label: string }> = [
-  { value: 'tier1', label: 'Tier 1 — static (--color-bg, --text-xl, …)' },
-  { value: 'tier2', label: 'Tier 2 — Next.js + Tailwind (--background, @theme)' },
-  { value: 'unknown', label: 'Not sure — use Tier 1 names' },
+const TIER_TOGGLE_ITEMS: Array<{
+  value: Tier;
+  label: string;
+  icon: import('./icons.tsx').IconName;
+}> = [
+  { value: 'tier1', label: 'Tier 1 · static', icon: 'file' },
+  { value: 'tier2', label: 'Tier 2 · Next.js', icon: 'code' },
+  { value: 'unknown', label: 'Auto-detect', icon: 'dots' },
 ];
 
-export interface ExportProps extends TabProps {
+export interface ExportProps extends SectionProps {
   document: string;
   onCopy: () => void;
   onSave: () => void;
-  onAddPointer: (file: string) => void;
-  pointerLine: string;
   busy: string | null;
 }
 
@@ -755,11 +730,11 @@ export function ExportTab(props: ExportProps) {
     <div>
       <Field
         label="Token naming"
-        hint="Which starter template this project uses. It decides the variable names in the exported token block — getting it wrong produces CSS that doesn't match the stylesheet."
+        hint="Which starter template this project uses. Decides the variable names in the exported token block."
       >
-        <Select
+        <ToggleButtons
           value={guide.meta.tier}
-          options={TIER_OPTIONS}
+          items={TIER_TOGGLE_ITEMS}
           onChange={(tier) => patch({ meta: { tier } })}
         />
       </Field>
@@ -787,40 +762,45 @@ export function ExportTab(props: ExportProps) {
         </button>
       </div>
 
-      <SectionTitle>Make sure the agent reads it</SectionTitle>
-      <p className="styleg-hint" style={{ color: theme.textMuted, marginTop: 0, marginBottom: 8 }}>
-        A file in the repo does nothing unless something points at it. This appends one line —{' '}
-        <em>{props.pointerLine}</em> — to the instructions file your agent already reads. It's added
-        once; pressing it twice changes nothing.
-      </p>
-      <div className="styleg-row" style={{ marginBottom: 4 }}>
-        <button
-          type="button"
-          className="styleg-btn"
-          style={{ background: theme.bgTertiary, color: theme.textSecondary }}
-          onClick={() => props.onAddPointer('CLAUDE.md')}
-          disabled={busy !== null}
-        >
-          Add to CLAUDE.md
-        </button>
-        <button
-          type="button"
-          className="styleg-btn"
-          style={{ background: theme.bgTertiary, color: theme.textSecondary }}
-          onClick={() => props.onAddPointer('AGENTS.md')}
-          disabled={busy !== null}
-        >
-          Add to AGENTS.md
-        </button>
-      </div>
-
       <SectionTitle>The document</SectionTitle>
       <div
         className="styleg-doc"
-        style={{ background: theme.bgSecondary, color: theme.textSecondary, border: `1px solid ${theme.border}` }}
+        style={{
+          background: theme.bgSecondary,
+          color: theme.textSecondary,
+          border: `1px solid ${theme.border}`,
+        }}
       >
         {props.document}
       </div>
     </div>
   );
+}
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+/**
+ * Best-effort resolution of a clamp(min, pref, max) to a usable pixel size.
+ * Takes the preferred value if available, or the max if only min+max.
+ */
+function tryResolveClamp(input: string): string {
+  const match = input.match(/clamp\(([^,]+),\s*([^,]+),\s*([^)]+)\)/);
+  if (!match) return tryResolveCssSize(input);
+  return tryResolveCssSize(match[2].trim());
+}
+
+/**
+ * Try to convert a CSS length to something the specimen can use.
+ * Rem units become px equivalent (1rem = 16px), vw becomes a nominal desktop value.
+ */
+function tryResolveCssSize(input: string): string {
+  const trimmed = input.trim();
+  const px = parseFloat(trimmed);
+  if (!isNaN(px) && trimmed.endsWith('px')) return trimmed;
+  if (trimmed.endsWith('rem')) return `${(parseFloat(trimmed) * 16)}px`;
+  if (trimmed.endsWith('ch')) return trimmed;
+  // For clamp() leftovers, vw, or unrecognised — just use the raw value.
+  return px ? `${px}px` : trimmed;
 }

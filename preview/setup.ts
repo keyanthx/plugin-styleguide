@@ -106,10 +106,6 @@ const FAKE_DRAFT = {
     accent: '#b45309',
     accentContrast: '#ffffff',
   },
-  voice: {
-    tone: 'Direkt und ruhig. Keine Ausrufezeichen, keine Superlative.',
-    ctaExamples: ['Termin vereinbaren', 'Kurse ansehen'],
-  },
 };
 
 /**
@@ -126,15 +122,26 @@ async function exec(command: string, args: string[]) {
   if (command === 'git' && args[0] === 'check-ignore') return ok('');
 
   if (command === 'sh' && args[0] === '-c') {
-    // Pretend the Claude CLI is installed. Swap to `fail` to exercise the
-    // "no CLI — hand off to the agent" path.
-    if (args[1]?.includes('command -v claude')) return ok('/opt/homebrew/bin/claude');
+    // Pretend every AI CLI is installed so detectProviders sees them.
+    if (args[1]?.includes('command -v')) return ok('/opt/homebrew/bin/' + args[1].replace('command -v ', ''));
     return fail('preview: unhandled sh command');
   }
 
   if (command === 'claude') {
     await new Promise((resolve) => setTimeout(resolve, 1200)); // feel the wait
     return ok(JSON.stringify({ type: 'result', result: JSON.stringify(FAKE_DRAFT) }));
+  }
+
+  if (command === 'opencode') {
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    const textLine = JSON.stringify({ type: 'text', part: { type: 'text', text: JSON.stringify(FAKE_DRAFT) } });
+    return ok(
+      [
+        JSON.stringify({ type: 'step_start', part: { type: 'step-start' } }),
+        textLine,
+        JSON.stringify({ type: 'step_finish', part: { type: 'step-finish' } }),
+      ].join('\n')
+    );
   }
 
   if (command === 'node' && args[0] === '-e') {

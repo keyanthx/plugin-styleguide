@@ -21,7 +21,7 @@ import {
   parseSiteMd,
   tokensToPatch,
 } from '../src/scan.ts';
-import { buildBrief, extractJson, unwrapCliOutput } from '../src/ai.ts';
+import { buildBrief, extractJson, unwrapCliOutput, unwrapOpenCodeJson, PROVIDERS } from '../src/ai.ts';
 
 /** A fixed guide, so the generated document is byte-stable across runs. */
 function fixture(overrides = {}) {
@@ -78,7 +78,7 @@ test('label colour flips with background lightness', () => {
 
 test('the default guide is internally consistent and usable', () => {
   const guide = defaultGuide('Site', 'tier1');
-  assert.equal(guide.schema, 1);
+  assert.equal(guide.schema, 2);
   assert.equal(guide.brand.adjectives.length, 3);
   assert.ok(guide.rules.never.length > 0, 'anti-generic rules ship pre-filled');
   assert.ok(isUsable(guide));
@@ -167,7 +167,7 @@ test('the document carries the parts an AI needs', () => {
   const doc = buildGuide(fixture());
 
   assert.match(doc, /^# Style guide — Example Studio/);
-  for (const heading of ['## How to use this file', '## Brand', '## Colour', '## Typography', '## Layout', '## Components', '## Voice and tone', '## Always', '## Never', '## Design tokens']) {
+  for (const heading of ['## How to use this file', '## Brand', '## Colour', '## Typography', '## Layout', '## Components', '## Motion, imagery and accessibility', '## Always', '## Never', '## Design tokens']) {
     assert.ok(doc.includes(heading), `missing ${heading}`);
   }
   assert.ok(doc.includes('| Token | Value | Role |'), 'colours are a table with roles');
@@ -205,9 +205,8 @@ test('self-hosted fonts produce no Google link', () => {
 });
 
 test('empty optional fields are omitted, not rendered blank', () => {
-  const doc = buildGuide(fixture({ voice: { ctaExamples: [], bannedWords: [] } }));
-  assert.ok(!doc.includes('**Banned words**'));
-  assert.ok(!doc.includes('- **Tone:** \n'), 'no empty labelled lines');
+  const doc = buildGuide(fixture({ imagery: { style: '' } }));
+  assert.ok(!doc.includes('- **Style:** \n'), 'no empty labelled lines');
 });
 
 test('the clipboard prompt wraps the document in an instruction', () => {
@@ -332,4 +331,40 @@ test('the brief names the schema and the taste constraints', () => {
   assert.ok(brief.includes('60/30/10'));
   assert.ok(brief.includes('#3B82F6'), 'the default-blue prohibition is passed on');
   assert.ok(brief.includes('An architecture practice.'));
+});
+
+// ---------------------------------------------------------------------------
+// Provider system
+// ---------------------------------------------------------------------------
+
+test('unwrapping OpenCode NDJSON recovers the assistant text', () => {
+  const draftJson = JSON.stringify({ brand: { adjectives: ['a', 'b', 'c'] } });
+  const nDjson = [
+    JSON.stringify({ type: 'step_start', part: { type: 'step-start' } }),
+    JSON.stringify({ type: 'text', part: { type: 'text', text: draftJson } }),
+    JSON.stringify({ type: 'text', part: { type: 'text', text: 'more text' } }),
+    JSON.stringify({ type: 'step_finish', part: { type: 'step-finish' } }),
+  ].join('\n');
+
+  const result = unwrapOpenCodeJson(nDjson);
+  assert.equal(result, draftJson + '\n' + 'more text');
+});
+
+test('a plain stdout with no NDJSON events passes through', () => {
+  assert.equal(unwrapOpenCodeJson('{"a":1}'), '{"a":1}');
+  assert.equal(unwrapOpenCodeJson(''), '');
+});
+
+test('every provider has a unique cmd and a brief placeholder in args', () => {
+  const ids = ['claude', 'opencode', 'codex', 'gemini'];
+  const seenCmds = new Set();
+
+  for (const id of ids) {
+    const p = PROVIDERS[id];
+    assert.ok(p, `missing provider: ${id}`);
+    assert.ok(p.label, `${id} needs a label`);
+    assert.ok(!seenCmds.has(p.cmd), `${id} shares cmd "${p.cmd}" with another provider`);
+    seenCmds.add(p.cmd);
+    assert.ok(p.args.includes('<brief>'), `${id} args missing <brief> placeholder`);
+  }
 });

@@ -32,6 +32,7 @@ const STYLE_ID = "styleg-plugin-styles";
 const CSS = `
 @keyframes stylegSpin { to { transform: rotate(360deg); } }
 @keyframes stylegFadeIn { from { opacity: 0; transform: scale(0.985); } to { opacity: 1; transform: scale(1); } }
+@keyframes stylegSlideIn { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: translateX(0); } }
 
 /* ---------- modal shell ---------- */
 
@@ -47,7 +48,7 @@ const CSS = `
 }
 
 .styleg-modal {
-  width: min(1180px, 95vw);
+  width: min(1260px, 95vw);
   height: min(860px, 90vh);
   display: flex;
   flex-direction: column;
@@ -92,7 +93,40 @@ const CSS = `
   margin-left: auto;
 }
 
-/* ---------- two panes ---------- */
+/* ---------- quick-start shelf ---------- */
+
+.styleg-shelf {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  flex: 0 0 auto;
+  font-size: 11px;
+  border-bottom: 1px solid var(--styleg-border, transparent);
+}
+.styleg-shelf .styleg-shelf-spacer { flex: 1; }
+.styleg-shelf .styleg-ghost-link {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 11px;
+  padding: 3px 6px;
+  border-radius: 4px;
+  font-family: inherit;
+}
+.styleg-shelf .styleg-shelf-btn {
+  border: none;
+  border-radius: 5px;
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: inherit;
+  white-space: nowrap;
+}
+.styleg-shelf .styleg-shelf-btn:disabled { opacity: 0.5; cursor: default; }
+
+/* ---------- three-pane body ---------- */
 
 .styleg-body {
   flex: 1 1 auto;
@@ -100,58 +134,100 @@ const CSS = `
   min-height: 0;
 }
 
-.styleg-form {
-  flex: 1 1 54%;
+.styleg-nav {
+  flex: 0 0 140px;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  /* --styleg-border is set inline on .styleg-modal from the host theme, so the
-     media query below can move this border without fighting an inline style. */
+  padding: 10px 8px;
+  gap: 2px;
+  border-right: 1px solid var(--styleg-border, transparent);
+  overflow-y: auto;
+}
+
+.styleg-form {
+  flex: 1 1 42%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
   border-right: 1px solid var(--styleg-border, transparent);
 }
 
 .styleg-pane {
-  flex: 1 1 46%;
+  flex: 1 1 38%;
   min-width: 0;
   overflow-y: auto;
   padding: 16px;
 }
 
-/* Narrow window: stack the preview under the form instead of squeezing both. */
+/* Narrow window: stack preview under form, hide nav to icon row. */
 @media (max-width: 900px) {
   .styleg-body { flex-direction: column; }
+  .styleg-nav {
+    flex: 0 0 auto;
+    flex-direction: row;
+    border-right: none;
+    border-bottom: 1px solid var(--styleg-border, transparent);
+    padding: 6px 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: 0;
+  }
   .styleg-form {
     flex: 1 1 auto;
-    /* A flex item defaults to min-height:auto, which refuses to shrink below
-       its content — the form would then push the preview off the bottom. */
     min-height: 0;
     border-right: none;
     border-bottom: 1px solid var(--styleg-border, transparent);
   }
   .styleg-pane { flex: 0 0 auto; max-height: 45vh; }
   .styleg-grid-2 { grid-template-columns: 1fr; }
+  .styleg-nav-item-body { display: none; }
 }
 
-.styleg-tabs {
+/* ---------- nav items ---------- */
+
+.styleg-nav-item {
   display: flex;
-  gap: 2px;
-  padding: 8px 10px 0;
-  flex: 0 0 auto;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.styleg-tabs::-webkit-scrollbar { display: none; }
-
-.styleg-tab {
+  align-items: center;
+  gap: 7px;
+  padding: 7px 9px;
+  border-radius: 6px;
+  cursor: pointer;
   border: none;
   background: none;
-  cursor: pointer;
-  font: inherit;
-  font-size: 12px;
-  padding: 6px 10px;
-  border-radius: 6px 6px 0 0;
-  white-space: nowrap;
+  font-family: inherit;
+  font-size: 11.5px;
+  text-align: left;
+  position: relative;
+  transition: background 0.1s;
 }
+
+.styleg-nav-item .styleg-nav-icon {
+  width: 16px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  flex: 0 0 auto;
+}
+
+.styleg-nav-item .styleg-nav-label {
+  flex: 0 1 auto;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.styleg-nav-item .styleg-nav-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+/* ---------- tab body ---------- */
 
 .styleg-tab-body {
   flex: 1 1 auto;
@@ -159,6 +235,28 @@ const CSS = `
   padding: 14px;
   font-size: 13px;
   line-height: 1.5;
+}
+
+/* ---------- internal sub-section tabs (Tokens tab) ---------- */
+
+.styleg-subtabs {
+  display: flex;
+  gap: 0;
+  margin-bottom: 16px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--styleg-border, transparent);
+}
+
+.styleg-subtab {
+  flex: 1;
+  border: none;
+  padding: 7px 10px;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.1s;
 }
 
 /* ---------- form primitives ---------- */
@@ -195,9 +293,72 @@ const CSS = `
 .styleg-input.mono, .styleg-textarea.mono { font-family: var(--font-mono, monospace); }
 .styleg-input:focus, .styleg-textarea:focus, .styleg-select:focus { outline: 1px solid currentColor; outline-offset: -1px; }
 
+/* Hero textareas — larger, used for strategic fields */
+.styleg-textarea.hero {
+  min-height: 90px;
+  font-size: 13px;
+  line-height: 1.55;
+  padding: 10px 12px;
+}
+
 .styleg-row { display: flex; gap: 8px; align-items: flex-start; }
 .styleg-row > * { min-width: 0; }
 .styleg-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* ---------- compact token row ---------- */
+
+.styleg-token-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.styleg-token-strip .styleg-token-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.styleg-token-strip .styleg-token-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.styleg-token-strip .styleg-input {
+  width: auto;
+  min-width: 100px;
+  max-width: 200px;
+}
+
+/* ---------- scale ladder ---------- */
+
+.styleg-scale-ladder {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.styleg-scale-ladder .styleg-scale-step {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.styleg-scale-ladder .styleg-scale-label {
+  font-size: 10px;
+  font-family: var(--font-mono, monospace);
+  white-space: nowrap;
+}
+
+.styleg-scale-ladder .styleg-input {
+  width: 150px;
+}
 
 /* ---------- colour field ---------- */
 
@@ -225,6 +386,76 @@ const CSS = `
   white-space: nowrap;
   font-family: var(--font-mono, monospace);
   flex: 0 0 auto;
+}
+
+/* ---------- proportional 60/30/10 colour hearth ---------- */
+
+.styleg-hearth {
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 16px;
+  border: 1px solid var(--styleg-border, transparent);
+}
+
+.styleg-hearth-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  font-size: 12px;
+  font-family: inherit;
+  gap: 12px;
+}
+
+.styleg-hearth-row .styleg-hearth-role {
+  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  flex: 0 0 auto;
+}
+
+.styleg-hearth-row .styleg-hearth-hex {
+  font-family: var(--font-mono, monospace);
+  font-size: 10.5px;
+  opacity: 0.85;
+}
+
+.styleg-hearth-row .styleg-hearth-share {
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0.55;
+}
+
+.styleg-hearth-support {
+  display: flex;
+  padding: 6px 10px;
+  gap: 8px;
+  font-size: 10px;
+  font-family: var(--font-mono, monospace);
+  align-items: center;
+}
+
+.styleg-hearth-support .styleg-hearth-chip {
+  padding: 3px 8px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+.styleg-hearth-support .styleg-hearth-chip-label {
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 9.5px;
+  letter-spacing: 0.03em;
+}
+
+.styleg-hearth-support .styleg-hearth-chip-value {
+  font-size: 10px;
+  opacity: 0.9;
 }
 
 /* ---------- chips ---------- */
@@ -284,7 +515,7 @@ const CSS = `
   display: inline-block;
 }
 
-/* ---------- start tab cards ---------- */
+/* ---------- cards ---------- */
 
 .styleg-cards { display: grid; gap: 8px; }
 
@@ -318,38 +549,77 @@ const CSS = `
 }
 .styleg-section-title:first-child { margin-top: 0; }
 
+/* ---------- accordions ---------- */
+
+.styleg-accordion {
+  margin-bottom: 8px;
+  border-radius: 6px;
+  border: 1px solid var(--styleg-border, transparent);
+  overflow: hidden;
+}
+
+.styleg-accordion-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  width: 100%;
+  text-align: left;
+}
+
+.styleg-accordion-header .styleg-accordion-caret {
+  font-size: 10px;
+  transition: transform 0.15s;
+  flex: 0 0 auto;
+}
+
+.styleg-accordion-header .styleg-accordion-caret.open {
+  transform: rotate(90deg);
+}
+
+.styleg-accordion-body {
+  padding: 0 10px 10px;
+  animation: stylegSlideIn 0.12s ease-out;
+}
+
+/* ---------- guardrails (Always/Never) ---------- */
+
+.styleg-guardrails-block {
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  border: 1px solid var(--styleg-border, transparent);
+}
+
+.styleg-guardrails-block .styleg-chips { margin-bottom: 0; }
+
+/* ---------- badge ---------- */
+
+.styleg-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
 /* ---------- live preview ---------- */
 
 .styleg-preview {
   border-radius: 8px;
   overflow: hidden;
+  margin-bottom: 16px;
 }
 
 .styleg-preview-block { padding: 18px; }
-
-.styleg-swatch-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
-  gap: 6px;
-}
-
-.styleg-swatch {
-  border-radius: 6px;
-  padding: 8px 9px;
-  min-height: 54px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  font-size: 10px;
-  line-height: 1.35;
-}
-.styleg-swatch b { font-size: 10.5px; font-weight: 600; }
-.styleg-swatch code { font-family: var(--font-mono, monospace); font-size: 9.5px; opacity: 0.85; }
-
-.styleg-ratio-list { display: grid; gap: 4px; font-size: 11px; }
-.styleg-ratio-row { display: flex; align-items: center; gap: 7px; }
-.styleg-ratio-row code { font-family: var(--font-mono, monospace); font-size: 10.5px; }
-.styleg-ratio-dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; }
 
 .styleg-specimen h1, .styleg-specimen h2, .styleg-specimen h3 { margin: 0 0 6px; }
 .styleg-specimen p { margin: 0 0 10px; }
@@ -364,14 +634,34 @@ const CSS = `
 
 .styleg-sample-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
-.styleg-rhythm {
+/* ---------- contrast list ---------- */
+
+.styleg-ratio-list { display: grid; gap: 4px; font-size: 11px; }
+.styleg-ratio-row { display: flex; align-items: center; gap: 7px; }
+.styleg-ratio-row code { font-family: var(--font-mono, monospace); font-size: 10.5px; }
+.styleg-ratio-dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; }
+.styleg-ratio-row.fail { font-weight: 600; }
+.styleg-ratio-row.fail code { font-weight: 700; }
+
+/* ---------- rhythm chip (compact, replaces old block) ---------- */
+
+.styleg-rhythm-chip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px 8px;
   border-radius: 6px;
-  padding: 10px;
   font-size: 10px;
   font-family: var(--font-mono, monospace);
+  margin-bottom: 12px;
 }
-.styleg-rhythm-bar { display: flex; align-items: stretch; gap: 3px; height: 22px; margin-bottom: 5px; }
-.styleg-rhythm-bar > div { border-radius: 3px; display: flex; align-items: center; justify-content: center; }
+
+.styleg-rhythm-chip span {
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+/* ---------- preview warning ---------- */
 
 .styleg-preview-warning {
   font-size: 11px;
@@ -379,6 +669,27 @@ const CSS = `
   padding: 7px 9px;
   border-radius: 6px;
   margin-bottom: 12px;
+}
+
+/* ---------- type pair hero ---------- */
+
+.styleg-type-pair {
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 16px;
+  border: 1px solid var(--styleg-border, transparent);
+}
+
+.styleg-type-pair .styleg-type-specimen-display {
+  font-size: 20px;
+  line-height: 1.2;
+  margin-bottom: 10px;
+}
+
+.styleg-type-pair .styleg-type-specimen-body {
+  font-size: 13px;
+  line-height: 1.6;
+  max-width: 48ch;
 }
 
 /* ---------- export ---------- */
@@ -394,6 +705,112 @@ const CSS = `
   max-height: 320px;
   overflow-y: auto;
 }
+
+/* ---------- toggle buttons ---------- */
+
+.styleg-toggle-group {
+  display: inline-flex;
+  gap: 0;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.styleg-toggle-btn {
+  border: 1px solid transparent;
+  padding: 6px 11px;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  transition: background 0.12s;
+}
+
+.styleg-toggle-btn:not(:last-child) {
+  border-right: 1px solid transparent;
+}
+
+/* ---------- icon picker grid ---------- */
+
+.styleg-iconpicker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 6px;
+}
+
+.styleg-iconpicker-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 6px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: center;
+  transition: background 0.1s, border-color 0.1s;
+}
+
+.styleg-iconpicker-card.active {
+  border-width: 1.5px;
+}
+
+.styleg-iconpicker-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 2px;
+}
+
+.styleg-iconpicker-label {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.styleg-iconpicker-sub {
+  font-size: 9.5px;
+  line-height: 1.2;
+}
+
+/* ---------- scale specimen ---------- */
+
+.styleg-scale-specimen {
+  display: inline-flex;
+  align-items: baseline;
+  padding: 0 5px;
+  min-width: 28px;
+  justify-content: center;
+  color: inherit;
+  opacity: 0.7;
+  flex: 0 0 auto;
+}
+
+/* ---------- token visual ---------- */
+
+.styleg-token-visual {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  border-radius: 4px;
+}
+
+/* ---------- preset card specimen ---------- */
+
+.styleg-preset-card:hover {
+  background: rgba(128, 128, 128, 0.08);
+}
+
+.styleg-preset-specimen {
+  position: relative;
+}
 `;
 function injectStyles() {
   if (document.getElementById(STYLE_ID)) return;
@@ -405,19 +822,6 @@ function injectStyles() {
 function removeStyles() {
   var _a;
   (_a = document.getElementById(STYLE_ID)) == null ? void 0 : _a.remove();
-}
-async function loadStorage(ctx) {
-  try {
-    return await ctx.storage.read() ?? {};
-  } catch {
-    return {};
-  }
-}
-async function saveStorage(ctx, patch) {
-  const current = await loadStorage(ctx);
-  const next = { ...current, ...patch };
-  await ctx.storage.write(next);
-  return next;
 }
 const sans = (family, weights = [400, 500, 700]) => ({
   family,
@@ -609,14 +1013,6 @@ async function statFile(shell, path) {
   } catch {
     return { exists: false, size: 0, modified: "" };
   }
-}
-async function appendLineOnce(shell, path, lineText) {
-  const script = "const fs=require('fs');const target=process.argv[1];const line=Buffer.from(process.argv[2],'base64').toString('utf8');let current='';try{current=fs.readFileSync(target,'utf8')}catch(e){}if(current.includes(line)){process.stdout.write('already-present')}else{const sep=current && !current.endsWith('\\n')?'\\n':'';fs.writeFileSync(target,current+sep+(current?'\\n':'')+line+'\\n');process.stdout.write('added')}";
-  const result = await shell.exec("node", ["-e", script, path, toBase64(lineText)], { timeout: 30 });
-  if (result.exit_code !== 0) {
-    throw new Error(`Could not update ${path}. ${result.stderr.trim()}`);
-  }
-  return result.stdout.trim() === "already-present" ? "already-present" : "added";
 }
 function lastJsonLine(stdout) {
   const lines = stdout.split("\n").map((value) => value.trim()).filter(Boolean);
@@ -854,7 +1250,7 @@ const DEFAULT_COLOR_USAGE = [
 ];
 function defaultGuide(siteName = "Untitled site", tier = "unknown") {
   return {
-    schema: 1,
+    schema: 2,
     meta: { siteName, tier, updatedAt: (/* @__PURE__ */ new Date()).toISOString() },
     brand: {
       adjectives: ["", "", ""],
@@ -954,7 +1350,7 @@ function mergeGuide(base, patch) {
     return { ...base[key], ...incoming };
   };
   return {
-    schema: 1,
+    schema: 2,
     meta: section2("meta"),
     brand: section2("brand"),
     color: section2("color"),
@@ -1001,6 +1397,67 @@ function isGuideLike(value) {
 function isUsable(guide) {
   return Boolean(guide.meta.siteName.trim() && guide.color.accent && guide.type.body.family);
 }
+const BRIEF_PLACEHOLDER = "<brief>";
+const identityUnwrap = (stdout) => stdout;
+const PROVIDERS = {
+  claude: {
+    id: "claude",
+    label: "Claude",
+    cmd: "claude",
+    args: ["-p", BRIEF_PLACEHOLDER, "--output-format", "json"],
+    unwrap: (stdout) => unwrapCliOutput(stdout)
+  },
+  opencode: {
+    id: "opencode",
+    label: "OpenCode",
+    cmd: "opencode",
+    args: ["run", "--format", "json", BRIEF_PLACEHOLDER],
+    unwrap: (stdout) => unwrapOpenCodeJson(stdout)
+  },
+  codex: {
+    id: "codex",
+    label: "Codex",
+    cmd: "codex",
+    args: ["exec", BRIEF_PLACEHOLDER],
+    unwrap: identityUnwrap
+  },
+  gemini: {
+    id: "gemini",
+    label: "Gemini",
+    cmd: "gemini",
+    args: ["-p", BRIEF_PLACEHOLDER],
+    unwrap: identityUnwrap
+  }
+};
+const PRIORITY = ["claude", "opencode", "codex", "gemini"];
+async function detectProviders(shell) {
+  const available = [];
+  for (const id of PRIORITY) {
+    if (await commandExists(shell, PROVIDERS[id].cmd)) {
+      available.push(id);
+    }
+  }
+  return available;
+}
+function buildArgs(provider, brief) {
+  return provider.args.map((arg) => arg === BRIEF_PLACEHOLDER ? brief : arg);
+}
+function unwrapOpenCodeJson(stdout) {
+  var _a;
+  const texts = [];
+  for (const line2 of stdout.split("\n")) {
+    const trimmed = line2.trim();
+    if (!trimmed) continue;
+    try {
+      const event = JSON.parse(trimmed);
+      if (((_a = event == null ? void 0 : event.part) == null ? void 0 : _a.type) === "text" && typeof event.part.text === "string") {
+        texts.push(event.part.text);
+      }
+    } catch {
+    }
+  }
+  return texts.length ? texts.join("\n") : stdout;
+}
 const BRIEF_PATH = ".shipstudio/styleguide/brief.md";
 const DRAFT_PATH = ".shipstudio/styleguide/draft.json";
 function buildBrief(input) {
@@ -1041,12 +1498,6 @@ Produce this shape. Every field is optional; omit what you cannot decide well ra
     "display": { "family": "Google Font name", "google": true, "weights": [400, 700], "fallback": "serif" },
     "body":    { "family": "Google Font name", "google": true, "weights": [400, 600], "fallback": "sans-serif" },
     "headingCase": "sentence | title"
-  },
-  "voice": {
-    "tone": "one sentence describing how this site sounds",
-    "headlineMaxWords": 8,
-    "ctaExamples": ["three or four button labels in this site's register"],
-    "bannedWords": ["words this brand must never use"]
   },
   "imagery": { "style": "what the photography is of, and how it looks" },
   "rules": { "never": ["site-specific prohibitions, beyond the generic ones"] }
@@ -1089,31 +1540,41 @@ function unwrapCliOutput(stdout) {
   }
   return stdout;
 }
-async function draftWithClaude(shell, input) {
-  if (!await commandExists(shell, "claude")) {
+async function draftWith(shell, providerId, input) {
+  const provider = PROVIDERS[providerId];
+  if (!provider) {
+    return {
+      ok: false,
+      code: "failed",
+      message: `Unknown AI provider: "${providerId}".`
+    };
+  }
+  if (!await commandExists(shell, provider.cmd)) {
     return {
       ok: false,
       code: "no-cli",
-      message: "The `claude` command isn't on Ship Studio's PATH. Use “Ask the agent instead” below — it hands the same brief to the terminal."
+      message: `The \`${provider.cmd}\` command isn't on Ship Studio's PATH. Use "Ask the agent instead" below — it hands the same brief to the terminal.`
     };
   }
   const brief = buildBrief(input);
-  const result = await shell.exec("claude", ["-p", brief, "--output-format", "json"], { timeout: 240 }).catch((error) => {
+  const args = buildArgs(provider, brief);
+  const result = await shell.exec(provider.cmd, args, { timeout: 240 }).catch((error) => {
     return { stdout: "", stderr: error instanceof Error ? error.message : String(error), exit_code: 1 };
   });
   if (result.exit_code !== 0) {
     return {
       ok: false,
       code: "failed",
-      message: result.stderr.trim() || "Claude exited without producing anything. Check that `claude` runs in your terminal, then try again."
+      message: result.stderr.trim() || `${provider.label} exited without producing anything. Check that \`${provider.cmd}\` runs in your terminal, then try again.`
     };
   }
-  const parsed = extractJson(unwrapCliOutput(result.stdout));
+  const unwrapped = provider.unwrap(result.stdout);
+  const parsed = extractJson(unwrapped);
   if (!isGuideLike(parsed)) {
     return {
       ok: false,
       code: "unparseable",
-      message: "Claude replied, but not with a style guide. Try again, or add more detail to the description."
+      message: `${provider.label} replied, but not with a style guide. Try again, or add more detail to the description.`
     };
   }
   return { ok: true, patch: parsed };
@@ -1157,6 +1618,8 @@ const STYLE_PRESETS = [
     label: "Modern & clean",
     blurb: "Space Grotesk + DM Sans · cool neutrals, deep teal accent",
     adjectives: ["precise", "calm", "current"],
+    swatches: ["#fbfbfa", "#eef0f2", "#0e7c7b"],
+    fontPair: "Space Grotesk · DM Sans",
     patch: {
       color: {
         bg: "#fbfbfa",
@@ -1179,6 +1642,8 @@ const STYLE_PRESETS = [
     label: "Elegant & refined",
     blurb: "Fraunces + Work Sans · warm paper, bronze accent",
     adjectives: ["warm", "considered", "unhurried"],
+    swatches: ["#faf8f5", "#ece5da", "#8c5a3c"],
+    fontPair: "Fraunces · Work Sans",
     patch: {
       color: {
         bg: "#faf8f5",
@@ -1202,6 +1667,8 @@ const STYLE_PRESETS = [
     label: "Bold & energetic",
     blurb: "Archivo Black + Albert Sans · near-black, acid accent",
     adjectives: ["bold", "direct", "confident"],
+    swatches: ["#111111", "#1d1d1d", "#d8f526"],
+    fontPair: "Archivo Black · Albert Sans",
     patch: {
       color: {
         bg: "#111111",
@@ -1229,6 +1696,8 @@ const STYLE_PRESETS = [
     label: "Warm & approachable",
     blurb: "Poppins + Nunito Sans · cream, terracotta accent",
     adjectives: ["friendly", "clear", "human"],
+    swatches: ["#fffbf5", "#fdefdd", "#e07a3f"],
+    fontPair: "Poppins · Nunito Sans",
     patch: {
       color: {
         bg: "#fffbf5",
@@ -1253,6 +1722,8 @@ const STYLE_PRESETS = [
     label: "Editorial / cultural",
     blurb: "Unbounded + Figtree · newsprint grey, crimson accent",
     adjectives: ["expressive", "organised", "public"],
+    swatches: ["#f4f2ed", "#e2dfd6", "#b3123c"],
+    fontPair: "Unbounded · Figtree",
     patch: {
       color: {
         bg: "#f4f2ed",
@@ -1441,7 +1912,7 @@ function tierLabel(tier) {
   return "not detected — the token names below assume Tier 1 (static)";
 }
 function buildGuide(guide) {
-  const { meta, brand, color, type, layout, components, voice, motion, imagery, a11y, rules } = guide;
+  const { meta, brand, color, type, layout, components, motion, imagery, a11y, rules } = guide;
   const adjectives = clean(brand.adjectives);
   const fontLink = googleFontsLinkTag(
     [type.display, type.body].filter((font) => font.google && font.family.trim()).map((font) => ({ family: font.family, weights: font.weights }))
@@ -1567,21 +2038,6 @@ ${section(
     line("Footer", components.footer)
   )}
 
-## Voice and tone
-
-${section(
-    line("Tone", voice.tone),
-    line("Headline length", `${voice.headlineMaxWords} words maximum.`)
-  )}
-
-${clean(voice.ctaExamples).length ? `**Calls to action — use these, or write in this register**
-
-${bullets(voice.ctaExamples)}
-` : ""}
-${clean(voice.bannedWords).length ? `**Banned words** — never use these, in any form:
-
-${clean(voice.bannedWords).map((word) => `\`${word}\``).join(", ")}
-` : ""}
 ## Motion, imagery and accessibility
 
 **Motion**
@@ -1634,7 +2090,6 @@ function buildPrompt(guide) {
 
 ${buildGuide(guide)}`;
 }
-const POINTER_LINE = "Read `STYLEGUIDE.md` in the project root before making any visual, layout, or copy decision. It is binding.";
 function parseHex(input) {
   const hex = input.trim().replace(/^#/, "");
   if (/^[0-9a-f]{3}$/i.test(hex)) {
@@ -1682,7 +2137,7 @@ function readableOn(background) {
   if (!rgb) return "#000000";
   return luminance(rgb) > 0.45 ? "#000000" : "#ffffff";
 }
-const ShipReact$3 = window.__SHIPSTUDIO_REACT__;
+const ShipReact$5 = window.__SHIPSTUDIO_REACT__;
 const HEADLINE = "A quiet building, precisely made";
 const BODY = "Body copy sits at the base size with the line height from the guide. It should stay comfortable to read at this measure — if it does not, the scale or the line length needs another look.";
 function Preview({ guide }) {
@@ -1716,21 +2171,25 @@ function Preview({ guide }) {
       clearTimeout(timer);
     };
   }, [fontUrl]);
-  return /* @__PURE__ */ ShipReact$3.createElement("div", null, fontsMissing ? /* @__PURE__ */ ShipReact$3.createElement(
+  return /* @__PURE__ */ ShipReact$5.createElement("div", null, fontsMissing ? /* @__PURE__ */ ShipReact$5.createElement(
     "div",
     {
       className: "styleg-preview-warning",
-      style: { background: theme.bgTertiary, color: theme.textMuted, border: `1px solid ${theme.border}` }
+      style: {
+        background: theme.bgTertiary,
+        color: theme.textMuted,
+        border: `1px solid ${theme.border}`
+      }
     },
     "Font preview unavailable — this webview could not reach fonts.googleapis.com. The families are still recorded correctly and will appear in the exported guide."
-  ) : null, /* @__PURE__ */ ShipReact$3.createElement("div", { className: "styleg-preview", style: { border: `1px solid ${theme.border}` } }, /* @__PURE__ */ ShipReact$3.createElement(
+  ) : null, /* @__PURE__ */ ShipReact$5.createElement("div", { className: "styleg-preview", style: { border: `1px solid ${theme.border}` } }, /* @__PURE__ */ ShipReact$5.createElement(
     "div",
     {
       className: "styleg-preview-block styleg-specimen",
       style: { background: color.bg, color: color.text, fontFamily: bodyStack }
     },
-    /* @__PURE__ */ ShipReact$3.createElement("div", { className: "meta" }, "h1 · --text-xl"),
-    /* @__PURE__ */ ShipReact$3.createElement(
+    /* @__PURE__ */ ShipReact$5.createElement("div", { className: "meta" }, "h1 · --text-xl"),
+    /* @__PURE__ */ ShipReact$5.createElement(
       "h1",
       {
         style: {
@@ -1743,8 +2202,8 @@ function Preview({ guide }) {
       },
       applyCase(HEADLINE, guide)
     ),
-    /* @__PURE__ */ ShipReact$3.createElement("div", { className: "meta", style: { marginTop: 14 } }, "h2 · --text-lg"),
-    /* @__PURE__ */ ShipReact$3.createElement(
+    /* @__PURE__ */ ShipReact$5.createElement("div", { className: "meta", style: { marginTop: 14 } }, "h2 · --text-lg"),
+    /* @__PURE__ */ ShipReact$5.createElement(
       "h2",
       {
         style: {
@@ -1755,10 +2214,10 @@ function Preview({ guide }) {
       },
       applyCase("Selected work", guide)
     ),
-    /* @__PURE__ */ ShipReact$3.createElement("div", { className: "meta", style: { marginTop: 14 } }, "h3 · --text-md"),
-    /* @__PURE__ */ ShipReact$3.createElement("h3", { style: { fontFamily: displayStack, fontSize: type.scale.md, lineHeight: 1.3 } }, applyCase("How we work", guide)),
-    /* @__PURE__ */ ShipReact$3.createElement("div", { className: "meta", style: { marginTop: 14 } }, "body · --text-base"),
-    /* @__PURE__ */ ShipReact$3.createElement(
+    /* @__PURE__ */ ShipReact$5.createElement("div", { className: "meta", style: { marginTop: 14 } }, "h3 · --text-md"),
+    /* @__PURE__ */ ShipReact$5.createElement("h3", { style: { fontFamily: displayStack, fontSize: type.scale.md, lineHeight: 1.3 } }, applyCase("How we work", guide)),
+    /* @__PURE__ */ ShipReact$5.createElement("div", { className: "meta", style: { marginTop: 14 } }, "body · --text-base"),
+    /* @__PURE__ */ ShipReact$5.createElement(
       "p",
       {
         style: {
@@ -1769,13 +2228,21 @@ function Preview({ guide }) {
       },
       BODY,
       " ",
-      /* @__PURE__ */ ShipReact$3.createElement("a", { href: "#", style: { color: color.accent }, onClick: (event) => event.preventDefault() }, "An inline link"),
+      /* @__PURE__ */ ShipReact$5.createElement(
+        "a",
+        {
+          href: "#",
+          style: { color: color.accent },
+          onClick: (event) => event.preventDefault()
+        },
+        "An inline link"
+      ),
       " ",
       "sits in the accent colour."
     ),
-    /* @__PURE__ */ ShipReact$3.createElement("p", { style: { fontSize: type.scale.small, color: color.muted, marginBottom: 16 } }, "Small text and metadata use the muted colour."),
-    /* @__PURE__ */ ShipReact$3.createElement("div", { className: "styleg-sample-row", style: { marginBottom: 14 } }, components.buttons.variants.slice(0, 4).map((variant, index) => /* @__PURE__ */ ShipReact$3.createElement(SampleButton, { key: variant, guide, variant, rank: index })), /* @__PURE__ */ ShipReact$3.createElement(SampleButton, { guide, variant: "disabled", rank: 0, disabled: true })),
-    /* @__PURE__ */ ShipReact$3.createElement("div", { className: "styleg-sample-row", style: { marginBottom: 16 } }, components.buttons.sizes.slice(0, 3).map((size, index) => /* @__PURE__ */ ShipReact$3.createElement(
+    /* @__PURE__ */ ShipReact$5.createElement("p", { style: { fontSize: type.scale.small, color: color.muted, marginBottom: 16 } }, "Small text and metadata use the muted colour."),
+    /* @__PURE__ */ ShipReact$5.createElement("div", { className: "styleg-sample-row", style: { marginBottom: 14 } }, components.buttons.variants.slice(0, 4).map((variant, index) => /* @__PURE__ */ ShipReact$5.createElement(SampleButton, { key: variant, guide, variant, rank: index })), /* @__PURE__ */ ShipReact$5.createElement(SampleButton, { guide, variant: "disabled", rank: 0, disabled: true })),
+    /* @__PURE__ */ ShipReact$5.createElement("div", { className: "styleg-sample-row", style: { marginBottom: 16 } }, components.buttons.sizes.slice(0, 3).map((size, index) => /* @__PURE__ */ ShipReact$5.createElement(
       SampleButton,
       {
         key: size,
@@ -1785,7 +2252,7 @@ function Preview({ guide }) {
         scale: [0.85, 1, 1.18][index] ?? 1
       }
     ))),
-    /* @__PURE__ */ ShipReact$3.createElement(
+    /* @__PURE__ */ ShipReact$5.createElement(
       "div",
       {
         style: {
@@ -1796,11 +2263,11 @@ function Preview({ guide }) {
           marginBottom: 14
         }
       },
-      /* @__PURE__ */ ShipReact$3.createElement("strong", { style: { fontFamily: displayStack, display: "block", marginBottom: 4 } }, applyCase("A card on the secondary surface", guide)),
-      /* @__PURE__ */ ShipReact$3.createElement("span", { style: { fontSize: type.scale.small, lineHeight: type.bodyLineHeight } }, "Cards, alternate sections and pull-quotes live on the 30% colour.")
+      /* @__PURE__ */ ShipReact$5.createElement("strong", { style: { fontFamily: displayStack, display: "block", marginBottom: 4 } }, applyCase("A card on the secondary surface", guide)),
+      /* @__PURE__ */ ShipReact$5.createElement("span", { style: { fontSize: type.scale.small, lineHeight: type.bodyLineHeight } }, "Cards, alternate sections and pull-quotes live on the 30% colour.")
     ),
-    /* @__PURE__ */ ShipReact$3.createElement("label", { style: { fontSize: type.scale.small, display: "block", marginBottom: 4 } }, "Email address"),
-    /* @__PURE__ */ ShipReact$3.createElement(
+    /* @__PURE__ */ ShipReact$5.createElement("label", { style: { fontSize: type.scale.small, display: "block", marginBottom: 4 } }, "Email address"),
+    /* @__PURE__ */ ShipReact$5.createElement(
       "input",
       {
         readOnly: true,
@@ -1818,60 +2285,161 @@ function Preview({ guide }) {
         }
       }
     )
-  )), /* @__PURE__ */ ShipReact$3.createElement(SectionLabel, null, "Palette"), /* @__PURE__ */ ShipReact$3.createElement("div", { className: "styleg-swatch-grid" }, [
-    ["bg", color.bg, "60%"],
-    ["text", color.text, ""],
-    ["secondary", color.secondary, "30%"],
-    ["secondary-text", color.secondaryText, ""],
-    ["accent", color.accent, "10%"],
-    ["accent-contrast", color.accentContrast, ""],
-    ["border", color.border, ""],
-    ["muted", color.muted, ""]
-  ].map(([name2, value, share]) => /* @__PURE__ */ ShipReact$3.createElement(
+  )), /* @__PURE__ */ ShipReact$5.createElement(SectionLabel, null, "Palette"), /* @__PURE__ */ ShipReact$5.createElement("div", { className: "styleg-hearth", style: { borderColor: theme.border } }, /* @__PURE__ */ ShipReact$5.createElement(
     "div",
     {
-      key: name2,
-      className: "styleg-swatch",
+      className: "styleg-hearth-row",
       style: {
-        background: value,
-        color: readableOn(value),
+        background: color.bg,
+        color: color.text,
+        fontFamily: bodyStack,
+        minHeight: 64
+      }
+    },
+    /* @__PURE__ */ ShipReact$5.createElement("span", { className: "styleg-hearth-role", style: { opacity: 0.7 } }, "Background"),
+    /* @__PURE__ */ ShipReact$5.createElement("span", { style: { flex: 1 } }),
+    /* @__PURE__ */ ShipReact$5.createElement("span", { className: "styleg-hearth-share" }, "60%"),
+    /* @__PURE__ */ ShipReact$5.createElement("code", { className: "styleg-hearth-hex" }, color.bg)
+  ), /* @__PURE__ */ ShipReact$5.createElement(
+    "div",
+    {
+      className: "styleg-hearth-row",
+      style: {
+        background: color.secondary,
+        color: color.secondaryText,
+        fontFamily: bodyStack,
+        minHeight: 48
+      }
+    },
+    /* @__PURE__ */ ShipReact$5.createElement("span", { className: "styleg-hearth-role", style: { opacity: 0.7 } }, "Secondary"),
+    /* @__PURE__ */ ShipReact$5.createElement("span", { style: { flex: 1 } }),
+    /* @__PURE__ */ ShipReact$5.createElement("span", { className: "styleg-hearth-share" }, "30%"),
+    /* @__PURE__ */ ShipReact$5.createElement("code", { className: "styleg-hearth-hex" }, color.secondary)
+  ), /* @__PURE__ */ ShipReact$5.createElement(
+    "div",
+    {
+      className: "styleg-hearth-row",
+      style: {
+        background: color.accent,
+        color: color.accentContrast,
+        fontFamily: bodyStack,
+        minHeight: 36
+      }
+    },
+    /* @__PURE__ */ ShipReact$5.createElement("span", { className: "styleg-hearth-role" }, "Accent"),
+    /* @__PURE__ */ ShipReact$5.createElement("span", { style: { flex: 1 } }),
+    /* @__PURE__ */ ShipReact$5.createElement("span", { className: "styleg-hearth-share" }, "10%"),
+    /* @__PURE__ */ ShipReact$5.createElement("code", { className: "styleg-hearth-hex" }, color.accent)
+  ), /* @__PURE__ */ ShipReact$5.createElement("div", { className: "styleg-hearth-support", style: { background: theme.bgTertiary } }, /* @__PURE__ */ ShipReact$5.createElement(
+    "div",
+    {
+      className: "styleg-hearth-chip",
+      style: {
+        color: readableOn(color.border),
+        background: color.border
+      }
+    },
+    /* @__PURE__ */ ShipReact$5.createElement("span", { className: "styleg-hearth-chip-label" }, "Border"),
+    /* @__PURE__ */ ShipReact$5.createElement("span", { className: "styleg-hearth-chip-value" }, color.border)
+  ), /* @__PURE__ */ ShipReact$5.createElement(
+    "div",
+    {
+      className: "styleg-hearth-chip",
+      style: {
+        color: readableOn(color.muted),
+        background: color.muted
+      }
+    },
+    /* @__PURE__ */ ShipReact$5.createElement("span", { className: "styleg-hearth-chip-label" }, "Muted"),
+    /* @__PURE__ */ ShipReact$5.createElement("span", { className: "styleg-hearth-chip-value" }, color.muted)
+  ), /* @__PURE__ */ ShipReact$5.createElement(
+    "div",
+    {
+      className: "styleg-hearth-chip",
+      style: {
+        color: readableOn(color.accentContrast),
+        background: color.accentContrast
+      }
+    },
+    /* @__PURE__ */ ShipReact$5.createElement("span", { className: "styleg-hearth-chip-label" }, "On-accent"),
+    /* @__PURE__ */ ShipReact$5.createElement("span", { className: "styleg-hearth-chip-value" }, color.accentContrast)
+  ))), /* @__PURE__ */ ShipReact$5.createElement(SectionLabel, null, "Contrast"), /* @__PURE__ */ ShipReact$5.createElement("div", { className: "styleg-ratio-list" }, sortRatios(
+    [
+      {
+        label: "text on bg",
+        foreground: color.text,
+        background: color.bg,
+        needs: 4.5,
+        advisory: false
+      },
+      {
+        label: "secondary-text on secondary",
+        foreground: color.secondaryText,
+        background: color.secondary,
+        needs: 4.5,
+        advisory: false
+      },
+      {
+        label: "accent-contrast on accent",
+        foreground: color.accentContrast,
+        background: color.accent,
+        needs: 4.5,
+        advisory: false
+      },
+      {
+        label: "accent on bg",
+        foreground: color.accent,
+        background: color.bg,
+        needs: 4.5,
+        advisory: false
+      },
+      {
+        label: "muted on bg",
+        foreground: color.muted,
+        background: color.bg,
+        needs: 4.5,
+        advisory: false
+      },
+      {
+        label: "border on bg",
+        foreground: color.border,
+        background: color.bg,
+        needs: 3,
+        advisory: true
+      }
+    ]
+  ).map((pair) => /* @__PURE__ */ ShipReact$5.createElement(RatioPair, { key: pair.label, ...pair }))), /* @__PURE__ */ ShipReact$5.createElement(SectionLabel, null, "Rhythm"), /* @__PURE__ */ ShipReact$5.createElement(
+    "div",
+    {
+      className: "styleg-rhythm-chip",
+      style: {
+        background: theme.bgSecondary,
+        color: theme.textMuted,
         border: `1px solid ${theme.border}`
       }
     },
-    /* @__PURE__ */ ShipReact$3.createElement("b", null, name2, share ? ` · ${share}` : ""),
-    /* @__PURE__ */ ShipReact$3.createElement("code", null, value)
-  ))), /* @__PURE__ */ ShipReact$3.createElement(SectionLabel, null, "Contrast"), /* @__PURE__ */ ShipReact$3.createElement("div", { className: "styleg-ratio-list" }, /* @__PURE__ */ ShipReact$3.createElement(Ratio, { label: "text on bg", foreground: color.text, background: color.bg, needs: 4.5 }), /* @__PURE__ */ ShipReact$3.createElement(
-    Ratio,
-    {
-      label: "secondary-text on secondary",
-      foreground: color.secondaryText,
-      background: color.secondary,
-      needs: 4.5
-    }
-  ), /* @__PURE__ */ ShipReact$3.createElement(
-    Ratio,
-    {
-      label: "accent-contrast on accent",
-      foreground: color.accentContrast,
-      background: color.accent,
-      needs: 4.5
-    }
-  ), /* @__PURE__ */ ShipReact$3.createElement(Ratio, { label: "accent on bg", foreground: color.accent, background: color.bg, needs: 4.5 }), /* @__PURE__ */ ShipReact$3.createElement(Ratio, { label: "muted on bg", foreground: color.muted, background: color.bg, needs: 4.5 }), /* @__PURE__ */ ShipReact$3.createElement(Ratio, { label: "border on bg", foreground: color.border, background: color.bg, needs: 3, advisory: true })), /* @__PURE__ */ ShipReact$3.createElement(SectionLabel, null, "Rhythm"), /* @__PURE__ */ ShipReact$3.createElement(
-    "div",
-    {
-      className: "styleg-rhythm",
-      style: { background: theme.bgSecondary, color: theme.textMuted, border: `1px solid ${theme.border}` }
-    },
-    /* @__PURE__ */ ShipReact$3.createElement("div", { className: "styleg-rhythm-bar" }, /* @__PURE__ */ ShipReact$3.createElement("div", { style: { background: theme.bgTertiary, flex: "0 0 14%" }, title: "gutter" }), /* @__PURE__ */ ShipReact$3.createElement("div", { style: { background: theme.accent, opacity: 0.35, flex: "1 1 auto" }, title: "content" }), /* @__PURE__ */ ShipReact$3.createElement("div", { style: { background: theme.bgTertiary, flex: "0 0 14%" }, title: "gutter" })),
-    /* @__PURE__ */ ShipReact$3.createElement("div", null, "max-width ", layout.maxWidth, " · gutter ", layout.gutter),
-    /* @__PURE__ */ ShipReact$3.createElement("div", null, "section rhythm ", layout.sectionSpace, " · radius ", layout.radius)
+    /* @__PURE__ */ ShipReact$5.createElement("span", { style: { color: theme.textSecondary } }, "maxW"),
+    /* @__PURE__ */ ShipReact$5.createElement("span", null, layout.maxWidth),
+    /* @__PURE__ */ ShipReact$5.createElement("span", { style: { color: theme.textSecondary } }, "gap"),
+    /* @__PURE__ */ ShipReact$5.createElement("span", null, layout.sectionSpace),
+    /* @__PURE__ */ ShipReact$5.createElement("span", { style: { color: theme.textSecondary } }, "gutter"),
+    /* @__PURE__ */ ShipReact$5.createElement("span", null, layout.gutter),
+    /* @__PURE__ */ ShipReact$5.createElement("span", { style: { color: theme.textSecondary } }, "radius"),
+    /* @__PURE__ */ ShipReact$5.createElement("span", null, layout.radius)
   ));
 }
 function SectionLabel({ children }) {
   const theme = useTheme();
-  return /* @__PURE__ */ ShipReact$3.createElement("div", { className: "styleg-section-title", style: { color: theme.textMuted } }, children);
+  return /* @__PURE__ */ ShipReact$5.createElement("div", { className: "styleg-section-title", style: { color: theme.textMuted } }, children);
 }
-function Ratio({
+function sortRatios(pairs) {
+  return [...pairs].sort((a, b) => {
+    const ra = contrastRatio(a.foreground, a.background) ?? Infinity;
+    const rb = contrastRatio(b.foreground, b.background) ?? Infinity;
+    return ra - rb;
+  });
+}
+function RatioPair({
   label,
   foreground,
   background,
@@ -1882,7 +2450,20 @@ function Ratio({
   const ratio = contrastRatio(foreground, background);
   const result = ratio === null ? "unknown" : ratio >= needs ? "pass" : verdict(ratio);
   const dot = advisory ? theme.textMuted : result === "pass" ? theme.success : result === "large-only" ? "var(--warning, #f59e0b)" : result === "fail" ? theme.error : theme.textMuted;
-  return /* @__PURE__ */ ShipReact$3.createElement("div", { className: "styleg-ratio-row", style: { color: theme.textSecondary } }, /* @__PURE__ */ ShipReact$3.createElement("span", { className: "styleg-ratio-dot", style: { background: dot } }), /* @__PURE__ */ ShipReact$3.createElement("code", null, formatRatio(ratio)), /* @__PURE__ */ ShipReact$3.createElement("span", { style: { color: theme.textMuted } }, label, " · ", advisory ? `${needs}:1 if it outlines an input` : `needs ${needs}:1`));
+  const isFail = !advisory && result === "fail";
+  const isLargeOnly = !advisory && result === "large-only";
+  return /* @__PURE__ */ ShipReact$5.createElement(
+    "div",
+    {
+      className: `styleg-ratio-row${isFail ? " fail" : ""}`,
+      style: {
+        color: isFail ? theme.error : theme.textSecondary
+      }
+    },
+    /* @__PURE__ */ ShipReact$5.createElement("span", { className: "styleg-ratio-dot", style: { background: dot } }),
+    /* @__PURE__ */ ShipReact$5.createElement("code", null, formatRatio(ratio)),
+    /* @__PURE__ */ ShipReact$5.createElement("span", { style: { color: isFail ? theme.error : theme.textMuted } }, label, isLargeOnly ? " (large text only)" : "", advisory ? ` · ${needs}:1 if it outlines an input` : ` · needs ${needs}:1`)
+  );
 }
 function SampleButton({
   guide,
@@ -1903,21 +2484,152 @@ function SampleButton({
     opacity: disabled ? 0.5 : 1
   };
   const style = rank === 0 ? { ...base, background: color.accent, color: color.accentContrast } : rank === 1 ? { ...base, background: "transparent", color: color.text, borderColor: color.border } : { ...base, background: "transparent", color: color.accent };
-  return /* @__PURE__ */ ShipReact$3.createElement("button", { type: "button", style, disabled, onClick: (event) => event.preventDefault() }, applyCase(variant, guide));
+  return /* @__PURE__ */ ShipReact$5.createElement(
+    "button",
+    {
+      type: "button",
+      style,
+      disabled,
+      onClick: (event) => event.preventDefault()
+    },
+    applyCase(variant, guide)
+  );
 }
 function applyCase(text, guide) {
   if (guide.type.headingCase !== "title") {
     return text.charAt(0).toUpperCase() + text.slice(1);
   }
-  const small = /* @__PURE__ */ new Set(["a", "an", "the", "and", "or", "but", "on", "in", "at", "to", "of", "with"]);
+  const small = /* @__PURE__ */ new Set([
+    "a",
+    "an",
+    "the",
+    "and",
+    "or",
+    "but",
+    "on",
+    "in",
+    "at",
+    "to",
+    "of",
+    "with"
+  ]);
   return text.split(" ").map(
     (word, index) => index > 0 && small.has(word.toLowerCase()) ? word.toLowerCase() : word.charAt(0).toUpperCase() + word.slice(1)
   ).join(" ");
 }
-const ShipReact$2 = window.__SHIPSTUDIO_REACT__;
+const ShipReact$4 = window.__SHIPSTUDIO_REACT__;
+const paths = {
+  compass: [
+    "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z",
+    "M17.5 6.5l-3.2 8.4a.5.5 0 0 1-.3.3l-8.4 3.2 3.2-8.4a.5.5 0 0 1 .3-.3z"
+  ],
+  "square-stack": [
+    "M4 4h6v6H4z",
+    "M10 4h6v6h-6z",
+    "M16 10h4v4h-4z",
+    "M10 10h6v4h-6z",
+    "M6 14h4v6H6z",
+    "M12 16h4v4h-4z"
+  ],
+  layers: [
+    "M4 10h16v4H4z",
+    "M7 14h10v4H7z",
+    "M10 18h4v2h-4z"
+  ],
+  shield: [
+    "M12 2l8 4v6c0 5.5-4.5 9.5-8 10-3.5-.5-8-4.5-8-10V6z",
+    "M9 12l2 2 4-4"
+  ],
+  "tray-up": [
+    "M5 20h14",
+    "M12 4v12",
+    "M8 9l4-4 4 4"
+  ],
+  scan: [
+    "M3 7V5a2 2 0 0 1 2-2h2",
+    "M17 3h2a2 2 0 0 1 2 2v2",
+    "M21 17v2a2 2 0 0 1-2 2h-2",
+    "M7 21H5a2 2 0 0 1-2-2v-2",
+    "M3 12h18"
+  ],
+  grid: ["M4 4h4v4H4z", "M10 4h4v4h-4z", "M16 4h4v4h-4z", "M4 10h4v4H4z", "M10 10h4v4h-4z", "M16 10h4v4h-4z"],
+  download: ["M6 20h12", "M12 4v12", "M8 12l4 4 4-4"],
+  cube: ["M3 8l9-4 9 4v8l-9 4-9-4z", "M3 8l9 4", "M21 8l-9 4", "M12 12v8"],
+  undo: ["M3 8a7 7 0 0 1 7-7 7 7 0 0 1 7 7v2", "M17 6l-4 4 4 4"],
+  clipboard: ["M8 3h3a2 2 0 0 1 2 0h3v2H8z", "M6 5v15h12V5", "M9 9h6", "M9 13h6", "M9 17h4"],
+  disk: ["M4 4h12l4 4v14H4z", "M7 4v4h6V4", "M6 18h12", "M12 13a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"],
+  "check-circle": ["M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z", "M8 12l3 3 5-5"],
+  "alert-triangle": [
+    "M12 3l10 17H2z",
+    "M12 10v4",
+    "M12 16.5"
+  ],
+  dot: ["M12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"],
+  chevron: ["M9 6l6 6-6 6"],
+  building: [
+    "M3 21V7l6-4v4h3V3l9 4v14",
+    "M8 14v4",
+    "M8 10v2",
+    "M15 14v4",
+    "M15 10v2",
+    "M18 10v2"
+  ],
+  ticket: ["M2 6l2-2h16l2 2v4l-2 2 2 2v4l-2 2H4l-2-2v-4l2-2-2-2z", "M10 9h4", "M10 13h4"],
+  dots: ["M6 12a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z", "M12 12a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z", "M18 12a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"],
+  chart: ["M3 20h18", "M6 16l4-6 4 4 5-8"],
+  file: ["M5 3h10l5 5v13H5z", "M14 3v6h6"],
+  code: [
+    "M7 8l-4 4 4 4",
+    "M17 8l4 4-4 4",
+    "M14 3l-4 18"
+  ],
+  "case-sentence": [
+    "M4 18V8h2.5v3.7h.2l2.2-3.7h2.8l-2.7 4.3L12 18H9.1l-2-3.5h-.6V18z",
+    "M16 8h6",
+    "M16 12h5",
+    "M16 16h4"
+  ],
+  "case-title": [
+    "M3 18V8h2.5v3.7H6l2.2-3.7h2.8l-2.7 4.3L11 18H8.1l-2-3.5H5.5V18z",
+    "M16 8h6",
+    "M16 12h5",
+    "M14 16h8",
+    "M14 16h8"
+  ],
+  banned: ["M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z", "M5 5l14 14"],
+  "check-text": ["M5 12l4 4L19 6"],
+  "x-mark": ["M6 6l12 12", "M18 6L6 18"],
+  ruler: ["M3 5v14h4v-4h2v4h2v-4h2v4h2v-4h2v4h4V5z", "M7 8h2", "M11 8h2", "M15 8h2"],
+  gap: ["M4 8h6M4 16h6M14 8h6M14 16h6"],
+  "radius-corner": ["M4 4h12v12"],
+  "arrows-v": ["M12 3v18", "M8 7l4-4 4 4", "M8 17l4 4 4-4"]
+};
+function Icon({
+  name: name2,
+  size = 16
+}) {
+  const d = paths[name2];
+  if (!d) return null;
+  const isFilled = ["dot"].includes(name2);
+  return /* @__PURE__ */ ShipReact$4.createElement(
+    "svg",
+    {
+      width: size,
+      height: size,
+      viewBox: "0 0 24 24",
+      fill: isFilled ? "currentColor" : "none",
+      stroke: isFilled ? "none" : "currentColor",
+      strokeWidth: 1.6,
+      strokeLinecap: "round",
+      strokeLinejoin: "round"
+    },
+    d.map((path, i) => /* @__PURE__ */ ShipReact$4.createElement("path", { key: i, d: path }))
+  );
+}
+const ShipReact$3 = window.__SHIPSTUDIO_REACT__;
 function SectionTitle({ children }) {
   const theme = useTheme();
-  return /* @__PURE__ */ ShipReact$2.createElement("div", { className: "styleg-section-title", style: { color: theme.textMuted } }, children);
+  return /* @__PURE__ */ ShipReact$3.createElement("div", { className: "styleg-section-title", style: { color: theme.textMuted } }, children);
 }
 function Note({
   children,
@@ -1925,7 +2637,7 @@ function Note({
 }) {
   const theme = useTheme();
   const border = tone === "error" ? theme.error : tone === "warn" ? "var(--warning, #f59e0b)" : theme.border;
-  return /* @__PURE__ */ ShipReact$2.createElement(
+  return /* @__PURE__ */ ShipReact$3.createElement(
     "div",
     {
       className: "styleg-note",
@@ -1944,7 +2656,22 @@ function Field({
   children
 }) {
   const theme = useTheme();
-  return /* @__PURE__ */ ShipReact$2.createElement("div", { className: "styleg-field" }, /* @__PURE__ */ ShipReact$2.createElement("label", { className: "styleg-label", style: { color: theme.textMuted } }, label), children, hint ? /* @__PURE__ */ ShipReact$2.createElement("p", { className: "styleg-hint", style: { color: theme.textMuted } }, hint) : null);
+  return /* @__PURE__ */ ShipReact$3.createElement("div", { className: "styleg-field" }, /* @__PURE__ */ ShipReact$3.createElement("label", { className: "styleg-label", style: { color: theme.textMuted } }, label), children, hint ? /* @__PURE__ */ ShipReact$3.createElement("p", { className: "styleg-hint", style: { color: theme.textMuted } }, hint) : null);
+}
+function Badge({
+  children,
+  tone = "neutral"
+}) {
+  const theme = useTheme();
+  const color = tone === "accent" ? theme.accent : tone === "warn" ? "var(--warning, #f59e0b)" : theme.textMuted;
+  return /* @__PURE__ */ ShipReact$3.createElement(
+    "span",
+    {
+      className: "styleg-badge",
+      style: { background: theme.bgTertiary, color, border: `1px solid ${theme.border}` }
+    },
+    children
+  );
 }
 function inputStyle(theme) {
   return {
@@ -1960,7 +2687,7 @@ function TextInput({
   mono: mono2
 }) {
   const theme = useTheme();
-  return /* @__PURE__ */ ShipReact$2.createElement(
+  return /* @__PURE__ */ ShipReact$3.createElement(
     "input",
     {
       className: `styleg-input${mono2 ? " mono" : ""}`,
@@ -1976,13 +2703,14 @@ function TextArea({
   value,
   onChange,
   placeholder,
-  rows = 3
+  rows = 3,
+  hero = false
 }) {
   const theme = useTheme();
-  return /* @__PURE__ */ ShipReact$2.createElement(
+  return /* @__PURE__ */ ShipReact$3.createElement(
     "textarea",
     {
-      className: "styleg-textarea",
+      className: `styleg-textarea${hero ? " hero" : ""}`,
       style: inputStyle(theme),
       value,
       rows,
@@ -1998,7 +2726,7 @@ function NumberInput({
   max = 40
 }) {
   const theme = useTheme();
-  return /* @__PURE__ */ ShipReact$2.createElement(
+  return /* @__PURE__ */ ShipReact$3.createElement(
     "input",
     {
       type: "number",
@@ -2014,22 +2742,117 @@ function NumberInput({
     }
   );
 }
-function Select({
+function ToggleButtons({
   value,
-  options,
+  items,
   onChange
 }) {
   const theme = useTheme();
-  return /* @__PURE__ */ ShipReact$2.createElement(
-    "select",
+  return /* @__PURE__ */ ShipReact$3.createElement("div", { className: "styleg-toggle-group", role: "radiogroup" }, items.map((item) => {
+    const active = item.value === value;
+    return /* @__PURE__ */ ShipReact$3.createElement(
+      "button",
+      {
+        key: item.value,
+        type: "button",
+        className: `styleg-toggle-btn${active ? " active" : ""}`,
+        style: {
+          background: active ? theme.action : theme.bgTertiary,
+          color: active ? theme.actionText : theme.textSecondary,
+          borderColor: theme.border
+        },
+        role: "radio",
+        "aria-checked": active,
+        onClick: () => onChange(item.value)
+      },
+      item.icon ? /* @__PURE__ */ ShipReact$3.createElement(Icon, { name: item.icon, size: 14 }) : null,
+      /* @__PURE__ */ ShipReact$3.createElement("span", null, item.label)
+    );
+  }));
+}
+function IconPicker({
+  value,
+  items,
+  onChange
+}) {
+  const theme = useTheme();
+  return /* @__PURE__ */ ShipReact$3.createElement("div", { className: "styleg-iconpicker-grid" }, items.map((item) => {
+    const active = item.value === value;
+    return /* @__PURE__ */ ShipReact$3.createElement(
+      "button",
+      {
+        key: item.value,
+        type: "button",
+        className: `styleg-iconpicker-card${active ? " active" : ""}`,
+        style: {
+          background: active ? theme.bgTertiary : theme.bgSecondary,
+          borderColor: active ? theme.accent : theme.border,
+          color: active ? theme.textPrimary : theme.textSecondary
+        },
+        onClick: () => onChange(item.value),
+        title: item.label
+      },
+      /* @__PURE__ */ ShipReact$3.createElement("span", { className: "styleg-iconpicker-icon" }, /* @__PURE__ */ ShipReact$3.createElement(Icon, { name: item.icon, size: 20 })),
+      /* @__PURE__ */ ShipReact$3.createElement("span", { className: "styleg-iconpicker-label" }, item.label),
+      item.sub ? /* @__PURE__ */ ShipReact$3.createElement("span", { className: "styleg-iconpicker-sub", style: { color: theme.textMuted } }, item.sub) : null
+    );
+  }));
+}
+function TokenStrip({
+  items
+}) {
+  const theme = useTheme();
+  return /* @__PURE__ */ ShipReact$3.createElement("div", { className: "styleg-token-strip" }, items.map((item) => /* @__PURE__ */ ShipReact$3.createElement("div", { key: item.label, className: "styleg-token-item" }, /* @__PURE__ */ ShipReact$3.createElement("span", { className: "styleg-token-label", style: { color: theme.textMuted } }, item.label), item.visual ? /* @__PURE__ */ ShipReact$3.createElement("span", { className: "styleg-token-visual" }, item.visual) : null, /* @__PURE__ */ ShipReact$3.createElement(
+    "input",
     {
-      className: "styleg-select",
-      style: inputStyle(theme),
-      value,
-      onChange: (event) => onChange(event.target.value)
+      className: "styleg-input mono",
+      style: { ...inputStyle(theme), width: 120 },
+      value: item.value,
+      spellCheck: false,
+      onChange: (e) => item.onChange(e.target.value)
+    }
+  ))));
+}
+function ScaleLadder({
+  steps
+}) {
+  const theme = useTheme();
+  return /* @__PURE__ */ ShipReact$3.createElement("div", { className: "styleg-scale-ladder" }, steps.map((step) => /* @__PURE__ */ ShipReact$3.createElement("div", { key: step.label, className: "styleg-scale-step" }, /* @__PURE__ */ ShipReact$3.createElement("span", { className: "styleg-scale-label", style: { color: theme.textMuted } }, step.label), /* @__PURE__ */ ShipReact$3.createElement(
+    "input",
+    {
+      className: "styleg-input mono",
+      style: { ...inputStyle(theme), width: 160 },
+      value: step.value,
+      spellCheck: false,
+      onChange: (e) => step.onChange(e.target.value)
+    }
+  ), step.specimen ? /* @__PURE__ */ ShipReact$3.createElement("span", { className: "styleg-scale-specimen" }, step.specimen) : null)));
+}
+function Accordion({
+  label,
+  defaultOpen = false,
+  children
+}) {
+  const theme = useTheme();
+  const [open, setOpen] = useState(defaultOpen);
+  return /* @__PURE__ */ ShipReact$3.createElement("div", { className: "styleg-accordion", style: { background: theme.bgSecondary } }, /* @__PURE__ */ ShipReact$3.createElement(
+    "button",
+    {
+      type: "button",
+      className: "styleg-accordion-header",
+      style: { color: theme.textPrimary },
+      onClick: () => setOpen((prev) => !prev)
     },
-    options.map((option) => /* @__PURE__ */ ShipReact$2.createElement("option", { key: option.value, value: option.value }, option.label))
-  );
+    /* @__PURE__ */ ShipReact$3.createElement(
+      "span",
+      {
+        className: `styleg-accordion-caret${open ? " open" : ""}`,
+        style: { color: theme.textMuted }
+      },
+      /* @__PURE__ */ ShipReact$3.createElement(Icon, { name: "chevron", size: 10 })
+    ),
+    label
+  ), open ? /* @__PURE__ */ ShipReact$3.createElement("div", { className: "styleg-accordion-body" }, children) : null);
 }
 function verdictColor(theme, ratio) {
   const result = verdict(ratio);
@@ -2050,7 +2873,7 @@ function ColorField({
   const theme = useTheme();
   const ratio = against ? contrastRatio(value, against) : null;
   const isHex = /^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(value.trim());
-  return /* @__PURE__ */ ShipReact$2.createElement(Field, { label, hint }, /* @__PURE__ */ ShipReact$2.createElement("div", { className: "styleg-color-row" }, /* @__PURE__ */ ShipReact$2.createElement(
+  return /* @__PURE__ */ ShipReact$3.createElement(Field, { label, hint }, /* @__PURE__ */ ShipReact$3.createElement("div", { className: "styleg-color-row" }, /* @__PURE__ */ ShipReact$3.createElement(
     "input",
     {
       type: "color",
@@ -2059,7 +2882,7 @@ function ColorField({
       onChange: (event) => onChange(event.target.value),
       title: `Pick ${label.toLowerCase()}`
     }
-  ), /* @__PURE__ */ ShipReact$2.createElement(
+  ), /* @__PURE__ */ ShipReact$3.createElement(
     "input",
     {
       className: "styleg-input mono",
@@ -2068,7 +2891,7 @@ function ColorField({
       spellCheck: false,
       onChange: (event) => onChange(event.target.value)
     }
-  ), against ? /* @__PURE__ */ ShipReact$2.createElement(
+  ), against ? /* @__PURE__ */ ShipReact$3.createElement(
     "span",
     {
       className: "styleg-contrast",
@@ -2100,15 +2923,15 @@ function ChipList({
     if (!values.includes(text)) onChange([...values, text]);
     setDraft("");
   };
-  return /* @__PURE__ */ ShipReact$2.createElement(Field, { label, hint }, values.length ? /* @__PURE__ */ ShipReact$2.createElement("div", { className: "styleg-chips" }, values.map((item, index) => /* @__PURE__ */ ShipReact$2.createElement(
+  return /* @__PURE__ */ ShipReact$3.createElement(Field, { label, hint }, values.length ? /* @__PURE__ */ ShipReact$3.createElement("div", { className: "styleg-chips" }, values.map((item, index) => /* @__PURE__ */ ShipReact$3.createElement(
     "span",
     {
       key: `${item}-${index}`,
       className: "styleg-chip",
       style: { background: theme.bgTertiary, color: theme.textSecondary }
     },
-    /* @__PURE__ */ ShipReact$2.createElement("span", null, item),
-    /* @__PURE__ */ ShipReact$2.createElement(
+    /* @__PURE__ */ ShipReact$3.createElement("span", null, item),
+    /* @__PURE__ */ ShipReact$3.createElement(
       "button",
       {
         type: "button",
@@ -2117,7 +2940,7 @@ function ChipList({
       },
       "✕"
     )
-  ))) : null, /* @__PURE__ */ ShipReact$2.createElement("div", { className: "styleg-row" }, /* @__PURE__ */ ShipReact$2.createElement(
+  ))) : null, /* @__PURE__ */ ShipReact$3.createElement("div", { className: "styleg-row" }, /* @__PURE__ */ ShipReact$3.createElement(
     "input",
     {
       className: "styleg-input",
@@ -2133,7 +2956,7 @@ function ChipList({
         }
       }
     }
-  ), /* @__PURE__ */ ShipReact$2.createElement(
+  ), /* @__PURE__ */ ShipReact$3.createElement(
     "button",
     {
       type: "button",
@@ -2158,7 +2981,7 @@ function FontPicker({
     const next = value.weights.includes(weight) ? value.weights.filter((item) => item !== weight) : [...value.weights, weight].sort((a, b) => a - b);
     onChange({ ...value, weights: next.length ? next : [400] });
   };
-  return /* @__PURE__ */ ShipReact$2.createElement(Field, { label, hint }, /* @__PURE__ */ ShipReact$2.createElement("div", { className: "styleg-row" }, /* @__PURE__ */ ShipReact$2.createElement(
+  return /* @__PURE__ */ ShipReact$3.createElement(Field, { label, hint }, /* @__PURE__ */ ShipReact$3.createElement("div", { className: "styleg-row" }, /* @__PURE__ */ ShipReact$3.createElement(
     "input",
     {
       className: "styleg-input",
@@ -2177,7 +3000,7 @@ function FontPicker({
         );
       }
     }
-  ), /* @__PURE__ */ ShipReact$2.createElement("datalist", { id: listId }, GOOGLE_FONTS.map((entry) => /* @__PURE__ */ ShipReact$2.createElement("option", { key: entry.family, value: entry.family }))), /* @__PURE__ */ ShipReact$2.createElement(
+  ), /* @__PURE__ */ ShipReact$3.createElement("datalist", { id: listId }, GOOGLE_FONTS.map((entry) => /* @__PURE__ */ ShipReact$3.createElement("option", { key: entry.family, value: entry.family }))), /* @__PURE__ */ ShipReact$3.createElement(
     "input",
     {
       className: "styleg-input mono",
@@ -2187,16 +3010,29 @@ function FontPicker({
       title: "Fallback stack",
       onChange: (event) => onChange({ ...value, fallback: event.target.value })
     }
-  )), /* @__PURE__ */ ShipReact$2.createElement("div", { className: "styleg-row", style: { marginTop: 6, alignItems: "center", flexWrap: "wrap" } }, /* @__PURE__ */ ShipReact$2.createElement("label", { style: { display: "flex", alignItems: "center", gap: 5, fontSize: 11, color: theme.textMuted } }, /* @__PURE__ */ ShipReact$2.createElement(
-    "input",
+  )), /* @__PURE__ */ ShipReact$3.createElement("div", { className: "styleg-row", style: { marginTop: 6, alignItems: "center", flexWrap: "wrap" } }, /* @__PURE__ */ ShipReact$3.createElement(
+    "label",
     {
-      type: "checkbox",
-      checked: value.google,
-      onChange: (event) => onChange({ ...value, google: event.target.checked })
-    }
-  ), "Google Fonts"), value.google ? WEIGHT_OPTIONS.map((weight) => {
+      style: {
+        display: "flex",
+        alignItems: "center",
+        gap: 5,
+        fontSize: 11,
+        color: theme.textMuted
+      }
+    },
+    /* @__PURE__ */ ShipReact$3.createElement(
+      "input",
+      {
+        type: "checkbox",
+        checked: value.google,
+        onChange: (event) => onChange({ ...value, google: event.target.checked })
+      }
+    ),
+    "Google Fonts"
+  ), value.google ? WEIGHT_OPTIONS.map((weight) => {
     const on = value.weights.includes(weight);
-    return /* @__PURE__ */ ShipReact$2.createElement(
+    return /* @__PURE__ */ ShipReact$3.createElement(
       "button",
       {
         key: weight,
@@ -2215,146 +3051,79 @@ function FontPicker({
     );
   }) : null));
 }
-const ShipReact$1 = window.__SHIPSTUDIO_REACT__;
-const TABS = [
-  { id: "start", label: "Start" },
-  { id: "brand", label: "Brand" },
-  { id: "colour", label: "Colour" },
-  { id: "type", label: "Type" },
-  { id: "layout", label: "Layout" },
-  { id: "components", label: "Components" },
-  { id: "voice", label: "Voice" },
-  { id: "rules", label: "Rules" },
-  { id: "export", label: "Export" }
+const ShipReact$2 = window.__SHIPSTUDIO_REACT__;
+const ARCHETYPE_ITEMS = [
+  { value: "marketing", label: "Marketing", icon: "chart", sub: "Convert visitors" },
+  { value: "architecture", label: "Architecture", icon: "building", sub: "Let the work speak" },
+  { value: "agency", label: "Agency", icon: "cube", sub: "Site is the portfolio" },
+  { value: "culture", label: "Culture", icon: "ticket", sub: "Museums, festivals" },
+  { value: "other", label: "Other", icon: "dots", sub: "" }
 ];
-function StartTab(props) {
-  const theme = useTheme();
-  const { busy } = props;
-  const card = {
-    background: theme.bgSecondary,
-    color: theme.textPrimary,
-    border: `1px solid ${theme.border}`
-  };
-  return /* @__PURE__ */ ShipReact$1.createElement("div", null, /* @__PURE__ */ ShipReact$1.createElement(Note, null, "Four ways in. They stack — scan the project first, then let AI fill the gaps, then adjust anything by hand. Nothing here is final; every value stays editable."), /* @__PURE__ */ ShipReact$1.createElement(SectionTitle, null, "1 · Read what's already there"), /* @__PURE__ */ ShipReact$1.createElement(
-    "button",
-    {
-      type: "button",
-      className: "styleg-card",
-      style: card,
-      onClick: props.onScan,
-      disabled: busy !== null
-    },
-    /* @__PURE__ */ ShipReact$1.createElement("strong", null, busy === "scan" ? "Scanning…" : "Scan this project"),
-    /* @__PURE__ */ ShipReact$1.createElement("span", { style: { color: theme.textMuted } }, "Reads the stylesheet, SITE.md and package.json, and fills the form with the tokens the site actually uses.")
-  ), props.scanReport ? /* @__PURE__ */ ShipReact$1.createElement("div", { style: { marginTop: 8, fontSize: 11, color: theme.textMuted, lineHeight: 1.6 } }, props.scanReport.found.map((item) => /* @__PURE__ */ ShipReact$1.createElement("div", { key: item }, "✓ ", item)), props.scanReport.missing.map((item) => /* @__PURE__ */ ShipReact$1.createElement("div", { key: item }, "· ", item))) : null, /* @__PURE__ */ ShipReact$1.createElement(SectionTitle, null, "2 · Let AI draft the rest"), /* @__PURE__ */ ShipReact$1.createElement(
-    Field,
-    {
-      label: "Describe this site in a sentence or two",
-      hint: "Who it's for, what it does, and how it should feel. The more specific, the less generic the draft."
-    },
-    /* @__PURE__ */ ShipReact$1.createElement(
-      TextArea,
-      {
-        value: props.description,
-        onChange: props.onDescriptionChange,
-        rows: 3,
-        placeholder: "A four-person architecture practice in Munich. Restrained, image-led, aimed at private clients planning a renovation."
-      }
-    )
-  ), /* @__PURE__ */ ShipReact$1.createElement("div", { className: "styleg-row", style: { marginBottom: 8 } }, /* @__PURE__ */ ShipReact$1.createElement(
-    "button",
-    {
-      type: "button",
-      className: "styleg-btn",
-      style: { background: theme.action, color: theme.actionText },
-      onClick: props.onDraftWithClaude,
-      disabled: busy !== null
-    },
-    busy === "draft" ? /* @__PURE__ */ ShipReact$1.createElement("span", { className: "styleg-spinner" }) : null,
-    busy === "draft" ? "Claude is drafting…" : "Draft with Claude"
-  ), /* @__PURE__ */ ShipReact$1.createElement(
-    "button",
-    {
-      type: "button",
-      className: "styleg-btn",
-      style: { background: theme.bgTertiary, color: theme.textSecondary },
-      onClick: props.onAskAgent,
-      disabled: busy !== null
-    },
-    "Ask the agent instead"
-  ), /* @__PURE__ */ ShipReact$1.createElement(
-    "button",
-    {
-      type: "button",
-      className: "styleg-btn",
-      style: { background: theme.bgTertiary, color: theme.textSecondary },
-      onClick: props.onImportDraft,
-      disabled: busy !== null
-    },
-    "Import draft"
-  )), /* @__PURE__ */ ShipReact$1.createElement("p", { className: "styleg-hint", style: { color: theme.textMuted, marginBottom: 4 } }, /* @__PURE__ */ ShipReact$1.createElement("strong", null, "Draft with Claude"), " runs the ", /* @__PURE__ */ ShipReact$1.createElement("code", null, "claude"), " CLI on your machine and uses your normal Claude usage — it can take up to a minute. ", /* @__PURE__ */ ShipReact$1.createElement("strong", null, "Ask the agent instead"), " ", "writes the same brief to ", /* @__PURE__ */ ShipReact$1.createElement("code", null, ".shipstudio/styleguide/brief.md"), " and hands it to the terminal; press ", /* @__PURE__ */ ShipReact$1.createElement("strong", null, "Import draft"), " once the agent has written its answer."), /* @__PURE__ */ ShipReact$1.createElement(SectionTitle, null, "3 · Or start from a direction"), /* @__PURE__ */ ShipReact$1.createElement("div", { className: "styleg-cards" }, STYLE_PRESETS.map((preset) => /* @__PURE__ */ ShipReact$1.createElement(
-    "button",
-    {
-      key: preset.id,
-      type: "button",
-      className: "styleg-card",
-      style: card,
-      onClick: () => props.onPreset(preset.id),
-      disabled: busy !== null
-    },
-    /* @__PURE__ */ ShipReact$1.createElement("strong", null, preset.label),
-    /* @__PURE__ */ ShipReact$1.createElement("span", { style: { color: theme.textMuted } }, preset.blurb)
-  ))), /* @__PURE__ */ ShipReact$1.createElement(SectionTitle, null, "4 · Apply archetype conventions"), /* @__PURE__ */ ShipReact$1.createElement("p", { className: "styleg-hint", style: { color: theme.textMuted, marginTop: 0, marginBottom: 8 } }, "Fills the section architecture, grid habits, imagery and motion budget for a", " ", /* @__PURE__ */ ShipReact$1.createElement("strong", null, props.guide.brand.archetype), " site. Change the archetype on the Brand tab first if that's not right."), /* @__PURE__ */ ShipReact$1.createElement(
-    "button",
-    {
-      type: "button",
-      className: "styleg-btn",
-      style: { background: theme.bgTertiary, color: theme.textSecondary },
-      onClick: props.onArchetypeDefaults,
-      disabled: busy !== null
-    },
-    "Apply ",
-    props.guide.brand.archetype,
-    " conventions"
-  ), /* @__PURE__ */ ShipReact$1.createElement(SectionTitle, null, "Start over"), /* @__PURE__ */ ShipReact$1.createElement(
-    "button",
-    {
-      type: "button",
-      className: "styleg-btn",
-      style: { background: theme.bgTertiary, color: theme.error },
-      onClick: props.onReset,
-      disabled: busy !== null
-    },
-    "Reset to a blank guide"
-  ));
-}
-const ARCHETYPE_OPTIONS = [
-  { value: "marketing", label: "Marketing — convert visitors" },
-  { value: "architecture", label: "Architecture / portfolio — let the work speak" },
-  { value: "agency", label: "Agency / studio — the site is the portfolio piece" },
-  { value: "culture", label: "Culture — museums, theatres, festivals" },
-  { value: "other", label: "Other" }
+const CASE_TOGGLE_ITEMS = [
+  { value: "sentence", label: "Sentence case", icon: "case-sentence" },
+  { value: "title", label: "Title Case", icon: "case-title" }
 ];
-function BrandTab({ guide, patch }) {
+function DirectionTab({ guide, patch }) {
   const setAdjective = (index, value) => {
     const adjectives = [...guide.brand.adjectives];
     adjectives[index] = value;
     patch({ brand: { adjectives } });
   };
-  return /* @__PURE__ */ ShipReact$1.createElement("div", null, /* @__PURE__ */ ShipReact$1.createElement(Field, { label: "Site name" }, /* @__PURE__ */ ShipReact$1.createElement(
+  const hasMemorableMove = Boolean(guide.brand.memorableMove.trim());
+  return /* @__PURE__ */ ShipReact$2.createElement("div", null, /* @__PURE__ */ ShipReact$2.createElement(Field, { label: "Site name" }, /* @__PURE__ */ ShipReact$2.createElement(
     TextInput,
     {
       value: guide.meta.siteName,
       onChange: (siteName) => patch({ meta: { siteName } }),
       placeholder: "Studio Weber"
     }
-  )), /* @__PURE__ */ ShipReact$1.createElement(
+  )), /* @__PURE__ */ ShipReact$2.createElement(
+    Field,
+    {
+      label: /* @__PURE__ */ ShipReact$2.createElement(ShipReact$2.Fragment, null, "The one memorable move", " ", !hasMemorableMove ? /* @__PURE__ */ ShipReact$2.createElement(Badge, { tone: "accent" }, "the one brand lever") : null),
+      hint: "A single distinctive choice, executed precisely, beats five timid ones. Everything else on the page stays quieter than this."
+    },
+    /* @__PURE__ */ ShipReact$2.createElement(
+      TextArea,
+      {
+        value: guide.brand.memorableMove,
+        onChange: (memorableMove) => patch({ brand: { memorableMove } }),
+        rows: 2,
+        hero: true,
+        placeholder: "An oversized typographic hero with no image at all"
+      }
+    )
+  ), /* @__PURE__ */ ShipReact$2.createElement(
+    Field,
+    {
+      label: "Direction — one sentence",
+      hint: '"This site is [adjectives], expressed through [type], [palette], and [the memorable move]."'
+    },
+    /* @__PURE__ */ ShipReact$2.createElement(
+      TextArea,
+      {
+        value: guide.brand.direction,
+        onChange: (direction) => patch({ brand: { direction } }),
+        rows: 3,
+        hero: true
+      }
+    )
+  ), /* @__PURE__ */ ShipReact$2.createElement(Field, { label: "Tone", hint: "How this site sounds. One or two sentences." }, /* @__PURE__ */ ShipReact$2.createElement(
+    TextArea,
+    {
+      value: guide.voice.tone,
+      onChange: (tone) => patch({ voice: { tone } }),
+      rows: 3,
+      hero: true,
+      placeholder: "Plain and specific. Short sentences. Explains rather than sells, and never uses an exclamation mark."
+    }
+  )), /* @__PURE__ */ ShipReact$2.createElement(SectionTitle, null, "Identity"), /* @__PURE__ */ ShipReact$2.createElement(
     Field,
     {
       label: "Three adjectives",
-      hint: "Every visual decision has to be defensible against these. Plain words a person would use — not marketing language."
+      hint: "Every visual decision has to be defensible against these. Plain words a person would use."
     },
-    /* @__PURE__ */ ShipReact$1.createElement("div", { className: "styleg-row" }, [0, 1, 2].map((index) => /* @__PURE__ */ ShipReact$1.createElement(
+    /* @__PURE__ */ ShipReact$2.createElement("div", { className: "styleg-row" }, [0, 1, 2].map((index) => /* @__PURE__ */ ShipReact$2.createElement(
       TextInput,
       {
         key: index,
@@ -2363,55 +3132,79 @@ function BrandTab({ guide, patch }) {
         placeholder: ["warm", "precise", "unhurried"][index]
       }
     )))
-  ), /* @__PURE__ */ ShipReact$1.createElement(Field, { label: "Archetype", hint: "Decides the section architecture and layout conventions." }, /* @__PURE__ */ ShipReact$1.createElement(
-    Select,
+  ), /* @__PURE__ */ ShipReact$2.createElement(Field, { label: "Archetype", hint: "Decides the section architecture and layout conventions." }, /* @__PURE__ */ ShipReact$2.createElement(
+    IconPicker,
     {
       value: guide.brand.archetype,
-      options: ARCHETYPE_OPTIONS,
+      items: ARCHETYPE_ITEMS,
       onChange: (archetype) => patch({ brand: { archetype } })
     }
-  )), /* @__PURE__ */ ShipReact$1.createElement(Field, { label: "Audience" }, /* @__PURE__ */ ShipReact$1.createElement(
+  )), /* @__PURE__ */ ShipReact$2.createElement(Field, { label: "Audience" }, /* @__PURE__ */ ShipReact$2.createElement(
     TextInput,
     {
       value: guide.brand.audience,
       onChange: (audience) => patch({ brand: { audience } }),
       placeholder: "Private clients planning a renovation"
     }
-  )), /* @__PURE__ */ ShipReact$1.createElement(
-    Field,
+  )), /* @__PURE__ */ ShipReact$2.createElement(SectionTitle, null, "Voice register"), /* @__PURE__ */ ShipReact$2.createElement("div", { className: "styleg-grid-2" }, /* @__PURE__ */ ShipReact$2.createElement(Field, { label: "Headline max words", hint: "Hard cap stops 14-word headlines." }, /* @__PURE__ */ ShipReact$2.createElement(
+    NumberInput,
     {
-      label: "The one memorable move",
-      hint: "A single distinctive choice, executed precisely, beats five timid ones. Everything else on the page stays quieter than this."
-    },
-    /* @__PURE__ */ ShipReact$1.createElement(
-      TextArea,
-      {
-        value: guide.brand.memorableMove,
-        onChange: (memorableMove) => patch({ brand: { memorableMove } }),
-        rows: 2,
-        placeholder: "An oversized typographic hero with no image at all"
-      }
-    )
-  ), /* @__PURE__ */ ShipReact$1.createElement(
-    Field,
+      value: guide.voice.headlineMaxWords,
+      onChange: (headlineMaxWords) => patch({ voice: { headlineMaxWords } })
+    }
+  )), /* @__PURE__ */ ShipReact$2.createElement(Field, { label: "Heading case" }, /* @__PURE__ */ ShipReact$2.createElement(
+    ToggleButtons,
     {
-      label: "Direction — one sentence",
-      hint: '"This site is [adjectives], expressed through [type], [palette], and [the memorable move]."'
-    },
-    /* @__PURE__ */ ShipReact$1.createElement(
-      TextArea,
-      {
-        value: guide.brand.direction,
-        onChange: (direction) => patch({ brand: { direction } }),
-        rows: 3
-      }
-    )
+      value: guide.type.headingCase,
+      items: CASE_TOGGLE_ITEMS,
+      onChange: (headingCase) => patch({ type: { headingCase } })
+    }
+  ))), /* @__PURE__ */ ShipReact$2.createElement(
+    ChipList,
+    {
+      label: "Call-to-action examples",
+      values: guide.voice.ctaExamples,
+      onChange: (ctaExamples) => patch({ voice: { ctaExamples } }),
+      placeholder: "See the projects",
+      hint: "Real button labels in this site's register. An AI copies the register more reliably than it follows a description of it."
+    }
+  ), /* @__PURE__ */ ShipReact$2.createElement(
+    ChipList,
+    {
+      label: "Banned words",
+      values: guide.voice.bannedWords,
+      onChange: (bannedWords) => patch({ voice: { bannedWords } }),
+      placeholder: "seamless",
+      hint: "Never to appear, in any form. The defaults are the usual marketing-fluff offenders."
+    }
   ));
 }
-function ColourTab({ guide, patch }) {
+const TOKEN_SUBTABS = [
+  { id: "colour", label: "Colour" },
+  { id: "type", label: "Type" },
+  { id: "layout", label: "Layout" }
+];
+function TokensTab({ guide, patch }) {
+  const [sub, setSub] = useState("colour");
+  const theme = useTheme();
+  return /* @__PURE__ */ ShipReact$2.createElement("div", null, /* @__PURE__ */ ShipReact$2.createElement("div", { className: "styleg-subtabs" }, TOKEN_SUBTABS.map((item) => /* @__PURE__ */ ShipReact$2.createElement(
+    "button",
+    {
+      key: item.id,
+      className: "styleg-subtab",
+      style: {
+        background: sub === item.id ? theme.action : theme.bgTertiary,
+        color: sub === item.id ? theme.actionText : theme.textMuted
+      },
+      onClick: () => setSub(item.id)
+    },
+    item.label
+  ))), sub === "colour" ? /* @__PURE__ */ ShipReact$2.createElement(ColourSection, { guide, patch }) : null, sub === "type" ? /* @__PURE__ */ ShipReact$2.createElement(TypeSection, { guide, patch }) : null, sub === "layout" ? /* @__PURE__ */ ShipReact$2.createElement(LayoutSection, { guide, patch }) : null);
+}
+function ColourSection({ guide, patch }) {
   const { color } = guide;
   const set = (key, value) => patch({ color: { [key]: value } });
-  return /* @__PURE__ */ ShipReact$1.createElement("div", null, /* @__PURE__ */ ShipReact$1.createElement(Note, null, "60 / 30 / 10: the background dominates, secondary surfaces break up the page, and the accent appears only on CTAs, links and highlights. The number beside each pair is its contrast ratio — 4.5:1 is the minimum for body text."), /* @__PURE__ */ ShipReact$1.createElement(SectionTitle, null, "60% · dominant"), /* @__PURE__ */ ShipReact$1.createElement(ColorField, { label: "Background", value: color.bg, onChange: (v) => set("bg", v) }), /* @__PURE__ */ ShipReact$1.createElement(
+  return /* @__PURE__ */ ShipReact$2.createElement("div", null, /* @__PURE__ */ ShipReact$2.createElement(Note, null, "60 / 30 / 10: background dominates, secondary surfaces break up the page, accent only on CTAs and links. Contrast ratios check readability — 4.5:1 is the minimum for body text."), /* @__PURE__ */ ShipReact$2.createElement(SectionTitle, null, "60% · dominant"), /* @__PURE__ */ ShipReact$2.createElement(ColorField, { label: "Background", value: color.bg, onChange: (v) => set("bg", v) }), /* @__PURE__ */ ShipReact$2.createElement(
     ColorField,
     {
       label: "Text",
@@ -2420,7 +3213,7 @@ function ColourTab({ guide, patch }) {
       against: color.bg,
       againstLabel: "the background"
     }
-  ), /* @__PURE__ */ ShipReact$1.createElement(SectionTitle, null, "30% · secondary surfaces"), /* @__PURE__ */ ShipReact$1.createElement(ColorField, { label: "Secondary", value: color.secondary, onChange: (v) => set("secondary", v) }), /* @__PURE__ */ ShipReact$1.createElement(
+  ), /* @__PURE__ */ ShipReact$2.createElement(SectionTitle, null, "30% · secondary surfaces"), /* @__PURE__ */ ShipReact$2.createElement(ColorField, { label: "Secondary", value: color.secondary, onChange: (v) => set("secondary", v) }), /* @__PURE__ */ ShipReact$2.createElement(
     ColorField,
     {
       label: "Secondary text",
@@ -2429,7 +3222,7 @@ function ColourTab({ guide, patch }) {
       against: color.secondary,
       againstLabel: "the secondary surface"
     }
-  ), /* @__PURE__ */ ShipReact$1.createElement(SectionTitle, null, "10% · accent"), /* @__PURE__ */ ShipReact$1.createElement(
+  ), /* @__PURE__ */ ShipReact$2.createElement(SectionTitle, null, "10% · accent"), /* @__PURE__ */ ShipReact$2.createElement(
     ColorField,
     {
       label: "Accent",
@@ -2439,7 +3232,7 @@ function ColourTab({ guide, patch }) {
       againstLabel: "the background",
       hint: "Also used for links, so it needs to be readable on the background."
     }
-  ), /* @__PURE__ */ ShipReact$1.createElement(
+  ), /* @__PURE__ */ ShipReact$2.createElement(
     ColorField,
     {
       label: "On-accent",
@@ -2449,7 +3242,7 @@ function ColourTab({ guide, patch }) {
       againstLabel: "the accent",
       hint: "Button labels and icons sitting on the accent colour."
     }
-  ), /* @__PURE__ */ ShipReact$1.createElement(SectionTitle, null, "Supporting"), /* @__PURE__ */ ShipReact$1.createElement(
+  ), /* @__PURE__ */ ShipReact$2.createElement(SectionTitle, null, "Supporting"), /* @__PURE__ */ ShipReact$2.createElement("div", { className: "styleg-grid-2" }, /* @__PURE__ */ ShipReact$2.createElement(
     ColorField,
     {
       label: "Border",
@@ -2458,9 +3251,9 @@ function ColourTab({ guide, patch }) {
       against: color.bg,
       againstLabel: "the background",
       advisory: true,
-      hint: "A decorative hairline can sit well below 3:1. Only a border that outlines an input has to reach it."
+      hint: "Decorative hairline can sit below 3:1. Only a border that outlines an input has to reach it."
     }
-  ), /* @__PURE__ */ ShipReact$1.createElement(
+  ), /* @__PURE__ */ ShipReact$2.createElement(
     ColorField,
     {
       label: "Muted",
@@ -2468,35 +3261,32 @@ function ColourTab({ guide, patch }) {
       onChange: (v) => set("muted", v),
       against: color.bg,
       againstLabel: "the background",
-      hint: "Captions and metadata. Still has to be readable."
+      hint: "Captions and metadata."
     }
-  ), /* @__PURE__ */ ShipReact$1.createElement(
+  )), /* @__PURE__ */ ShipReact$2.createElement(
     ChipList,
     {
       label: "Usage rules",
       values: color.usage,
       onChange: (usage) => patch({ color: { usage } }),
       placeholder: "Accent never fills a full section",
-      hint: "Where each colour may and may not be used. This is what stops an AI painting a hero in the accent."
+      hint: "Where each colour may and may not be used. This stops an AI painting a hero in the accent."
     }
   ));
 }
-const CASE_OPTIONS = [
-  { value: "sentence", label: 'Sentence case — "Our new studio"' },
-  { value: "title", label: 'Title Case — "Our New Studio"' }
-];
-function TypeTab({ guide, patch }) {
+function TypeSection({ guide, patch }) {
   const { type } = guide;
   const setScale = (key, value) => patch({ type: { scale: { [key]: value } } });
-  return /* @__PURE__ */ ShipReact$1.createElement("div", null, /* @__PURE__ */ ShipReact$1.createElement(
+  const displayStack = fontStack(type.display.family, type.display.fallback);
+  return /* @__PURE__ */ ShipReact$2.createElement("div", null, /* @__PURE__ */ ShipReact$2.createElement(SectionTitle, null, "Type pair"), /* @__PURE__ */ ShipReact$2.createElement(
     FontPicker,
     {
       label: "Display / headings",
       value: type.display,
       onChange: (display2) => patch({ type: { display: display2 } }),
-      hint: "Start typing to search the curated Google Fonts list, or type any family name for a self-hosted face."
+      hint: "Start typing to search the curated Google Fonts list."
     }
-  ), /* @__PURE__ */ ShipReact$1.createElement(
+  ), /* @__PURE__ */ ShipReact$2.createElement(
     FontPicker,
     {
       label: "Body",
@@ -2504,34 +3294,63 @@ function TypeTab({ guide, patch }) {
       onChange: (body) => patch({ type: { body } }),
       hint: "Should contrast with the display face rather than being a near-twin of it."
     }
-  ), /* @__PURE__ */ ShipReact$1.createElement(SectionTitle, null, "Scale"), /* @__PURE__ */ ShipReact$1.createElement(Note, null, /* @__PURE__ */ ShipReact$1.createElement("code", null, "clamp(min, preferred, max)"), " grows the size with the viewport — one value covers mobile and desktop, so there are no breakpoint overrides to keep in sync."), /* @__PURE__ */ ShipReact$1.createElement(Field, { label: "--text-xl · h1" }, /* @__PURE__ */ ShipReact$1.createElement(TextInput, { value: type.scale.xl, onChange: (v) => setScale("xl", v), mono: true })), /* @__PURE__ */ ShipReact$1.createElement(Field, { label: "--text-lg · h2" }, /* @__PURE__ */ ShipReact$1.createElement(TextInput, { value: type.scale.lg, onChange: (v) => setScale("lg", v), mono: true })), /* @__PURE__ */ ShipReact$1.createElement(Field, { label: "--text-md · h3 and lead paragraphs" }, /* @__PURE__ */ ShipReact$1.createElement(TextInput, { value: type.scale.md, onChange: (v) => setScale("md", v), mono: true })), /* @__PURE__ */ ShipReact$1.createElement("div", { className: "styleg-grid-2" }, /* @__PURE__ */ ShipReact$1.createElement(Field, { label: "--text-base · body" }, /* @__PURE__ */ ShipReact$1.createElement(TextInput, { value: type.scale.base, onChange: (v) => setScale("base", v), mono: true })), /* @__PURE__ */ ShipReact$1.createElement(Field, { label: "--text-small · captions" }, /* @__PURE__ */ ShipReact$1.createElement(TextInput, { value: type.scale.small, onChange: (v) => setScale("small", v), mono: true }))), /* @__PURE__ */ ShipReact$1.createElement(SectionTitle, null, "Rules"), /* @__PURE__ */ ShipReact$1.createElement(Field, { label: "Heading case" }, /* @__PURE__ */ ShipReact$1.createElement(
-    Select,
+  ), /* @__PURE__ */ ShipReact$2.createElement(SectionTitle, null, "Scale"), /* @__PURE__ */ ShipReact$2.createElement(
+    ScaleLadder,
     {
-      value: type.headingCase,
-      options: CASE_OPTIONS,
-      onChange: (headingCase) => patch({ type: { headingCase } })
+      steps: [
+        {
+          label: "h1",
+          value: type.scale.xl,
+          onChange: (v) => setScale("xl", v),
+          specimen: /* @__PURE__ */ ShipReact$2.createElement("span", { style: { fontFamily: displayStack, fontSize: tryResolveClamp(type.scale.xl), lineHeight: 1.1 } }, "Ag")
+        },
+        {
+          label: "h2",
+          value: type.scale.lg,
+          onChange: (v) => setScale("lg", v),
+          specimen: /* @__PURE__ */ ShipReact$2.createElement("span", { style: { fontFamily: displayStack, fontSize: tryResolveClamp(type.scale.lg), lineHeight: 1.1 } }, "Ag")
+        },
+        {
+          label: "h3",
+          value: type.scale.md,
+          onChange: (v) => setScale("md", v),
+          specimen: /* @__PURE__ */ ShipReact$2.createElement("span", { style: { fontFamily: displayStack, fontSize: tryResolveClamp(type.scale.md), lineHeight: 1.2 } }, "Ag")
+        },
+        {
+          label: "body",
+          value: type.scale.base,
+          onChange: (v) => setScale("base", v),
+          specimen: /* @__PURE__ */ ShipReact$2.createElement("span", { style: { fontSize: tryResolveCssSize(type.scale.base), lineHeight: 1 } }, "Ag")
+        },
+        {
+          label: "small",
+          value: type.scale.small,
+          onChange: (v) => setScale("small", v),
+          specimen: /* @__PURE__ */ ShipReact$2.createElement("span", { style: { fontSize: tryResolveCssSize(type.scale.small), lineHeight: 1 } }, "Ag")
+        }
+      ]
     }
-  )), /* @__PURE__ */ ShipReact$1.createElement("div", { className: "styleg-grid-2" }, /* @__PURE__ */ ShipReact$1.createElement(Field, { label: "Body line height" }, /* @__PURE__ */ ShipReact$1.createElement(
+  ), /* @__PURE__ */ ShipReact$2.createElement(SectionTitle, null, "Reading settings"), /* @__PURE__ */ ShipReact$2.createElement("div", { className: "styleg-grid-2" }, /* @__PURE__ */ ShipReact$2.createElement(Field, { label: "Body line height" }, /* @__PURE__ */ ShipReact$2.createElement(
     TextInput,
     {
       value: type.bodyLineHeight,
       onChange: (bodyLineHeight) => patch({ type: { bodyLineHeight } }),
       mono: true
     }
-  )), /* @__PURE__ */ ShipReact$1.createElement(Field, { label: "Display line height" }, /* @__PURE__ */ ShipReact$1.createElement(
+  )), /* @__PURE__ */ ShipReact$2.createElement(Field, { label: "Display line height" }, /* @__PURE__ */ ShipReact$2.createElement(
     TextInput,
     {
       value: type.displayLineHeight,
       onChange: (displayLineHeight) => patch({ type: { displayLineHeight } }),
       mono: true
     }
-  ))), /* @__PURE__ */ ShipReact$1.createElement(
+  ))), /* @__PURE__ */ ShipReact$2.createElement(
     Field,
     {
       label: "Maximum line length",
       hint: "Paragraphs never run the full container width. 60–75 characters is the comfortable range."
     },
-    /* @__PURE__ */ ShipReact$1.createElement(
+    /* @__PURE__ */ ShipReact$2.createElement(
       TextInput,
       {
         value: type.maxLineLength,
@@ -2541,47 +3360,89 @@ function TypeTab({ guide, patch }) {
     )
   ));
 }
-function LayoutTab({ guide, patch }) {
+function LayoutSection({ guide, patch }) {
   const { layout } = guide;
   const set = (key, value) => patch({ layout: { [key]: value } });
-  return /* @__PURE__ */ ShipReact$1.createElement("div", null, /* @__PURE__ */ ShipReact$1.createElement("div", { className: "styleg-grid-2" }, /* @__PURE__ */ ShipReact$1.createElement(Field, { label: "Content max width" }, /* @__PURE__ */ ShipReact$1.createElement(TextInput, { value: layout.maxWidth, onChange: (v) => set("maxWidth", v), mono: true })), /* @__PURE__ */ ShipReact$1.createElement(Field, { label: "Corner radius" }, /* @__PURE__ */ ShipReact$1.createElement(TextInput, { value: layout.radius, onChange: (v) => set("radius", v), mono: true })), /* @__PURE__ */ ShipReact$1.createElement(Field, { label: "Section rhythm" }, /* @__PURE__ */ ShipReact$1.createElement(TextInput, { value: layout.sectionSpace, onChange: (v) => set("sectionSpace", v), mono: true })), /* @__PURE__ */ ShipReact$1.createElement(Field, { label: "Horizontal gutter" }, /* @__PURE__ */ ShipReact$1.createElement(TextInput, { value: layout.gutter, onChange: (v) => set("gutter", v), mono: true }))), /* @__PURE__ */ ShipReact$1.createElement(
-    Field,
+  return /* @__PURE__ */ ShipReact$2.createElement("div", null, /* @__PURE__ */ ShipReact$2.createElement(SectionTitle, null, "Spacing tokens"), /* @__PURE__ */ ShipReact$2.createElement(
+    TokenStrip,
     {
-      label: "Grid and rhythm",
-      hint: "How the page is built and where it's allowed to break its own grid. One idea per line."
-    },
-    /* @__PURE__ */ ShipReact$1.createElement(TextArea, { value: layout.gridNotes, onChange: (v) => set("gridNotes", v), rows: 4 })
-  ), /* @__PURE__ */ ShipReact$1.createElement(
+      items: [
+        {
+          label: "maxW",
+          value: layout.maxWidth,
+          onChange: (v) => set("maxWidth", v),
+          visual: /* @__PURE__ */ ShipReact$2.createElement(Icon, { name: "ruler", size: 14 })
+        },
+        {
+          label: "gap",
+          value: layout.sectionSpace,
+          onChange: (v) => set("sectionSpace", v),
+          visual: /* @__PURE__ */ ShipReact$2.createElement(Icon, { name: "arrows-v", size: 14 })
+        },
+        {
+          label: "gutter",
+          value: layout.gutter,
+          onChange: (v) => set("gutter", v),
+          visual: /* @__PURE__ */ ShipReact$2.createElement(Icon, { name: "gap", size: 14 })
+        },
+        {
+          label: "radius",
+          value: layout.radius,
+          onChange: (v) => set("radius", v),
+          visual: /* @__PURE__ */ ShipReact$2.createElement(
+            "span",
+            {
+              style: {
+                display: "inline-block",
+                width: 18,
+                height: 18,
+                borderRadius: layout.radius,
+                marginRight: 2
+              }
+            }
+          )
+        }
+      ]
+    }
+  ), /* @__PURE__ */ ShipReact$2.createElement(
     Field,
     {
       label: "Section architecture",
-      hint: "What a page is made of, in order. One line per rule — this is the single most useful thing you can tell an AI about a page."
+      hint: "What a page is made of, in order. This is the single most useful thing you can tell an AI about a page. One line per rule."
     },
-    /* @__PURE__ */ ShipReact$1.createElement(
+    /* @__PURE__ */ ShipReact$2.createElement(
       TextArea,
       {
         value: layout.sectionArchitecture,
         onChange: (v) => set("sectionArchitecture", v),
         rows: 8,
+        hero: true,
         placeholder: "Homepage, in order: hero → proof → problem → solution → how it works → testimonials → FAQ → final CTA."
       }
     )
+  ), /* @__PURE__ */ ShipReact$2.createElement(
+    Field,
+    {
+      label: "Grid and rhythm",
+      hint: "How the page is built and where it's allowed to break its own grid."
+    },
+    /* @__PURE__ */ ShipReact$2.createElement(TextArea, { value: layout.gridNotes, onChange: (v) => set("gridNotes", v), rows: 4 })
   ));
 }
 function ComponentsTab({ guide, patch }) {
   const { components } = guide;
   const setButtons = (value) => patch({ components: { buttons: value } });
   const set = (key, value) => patch({ components: { [key]: value } });
-  return /* @__PURE__ */ ShipReact$1.createElement("div", null, /* @__PURE__ */ ShipReact$1.createElement(SectionTitle, null, "Buttons"), /* @__PURE__ */ ShipReact$1.createElement(
+  return /* @__PURE__ */ ShipReact$2.createElement("div", null, /* @__PURE__ */ ShipReact$2.createElement(SectionTitle, null, "Buttons"), /* @__PURE__ */ ShipReact$2.createElement(
     ChipList,
     {
       label: "Variants",
       values: components.buttons.variants,
       onChange: (variants) => setButtons({ variants }),
       placeholder: "primary",
-      hint: "In order of prominence — the first is the filled one. The preview updates as you add them."
+      hint: "In order of prominence — the first is the filled one."
     }
-  ), /* @__PURE__ */ ShipReact$1.createElement(
+  ), /* @__PURE__ */ ShipReact$2.createElement(
     ChipList,
     {
       label: "Sizes",
@@ -2589,147 +3450,152 @@ function ComponentsTab({ guide, patch }) {
       onChange: (sizes) => setButtons({ sizes }),
       placeholder: "large"
     }
-  ), /* @__PURE__ */ ShipReact$1.createElement(Field, { label: "Button radius" }, /* @__PURE__ */ ShipReact$1.createElement(
+  ), /* @__PURE__ */ ShipReact$2.createElement("div", { className: "styleg-grid-2" }, /* @__PURE__ */ ShipReact$2.createElement(Field, { label: "Button radius" }, /* @__PURE__ */ ShipReact$2.createElement(
     TextInput,
     {
       value: components.buttons.radius,
       onChange: (radius) => setButtons({ radius }),
       mono: true
     }
-  )), /* @__PURE__ */ ShipReact$1.createElement(Field, { label: "States", hint: "Hover, focus and disabled — describe them once, precisely." }, /* @__PURE__ */ ShipReact$1.createElement(
+  ))), /* @__PURE__ */ ShipReact$2.createElement(Field, { label: "States", hint: "Hover, focus and disabled — describe them once, precisely." }, /* @__PURE__ */ ShipReact$2.createElement(
     TextArea,
     {
       value: components.buttons.states,
       onChange: (states) => setButtons({ states }),
       rows: 3
     }
-  )), /* @__PURE__ */ ShipReact$1.createElement(SectionTitle, null, "Everything else"), /* @__PURE__ */ ShipReact$1.createElement(Field, { label: "Links" }, /* @__PURE__ */ ShipReact$1.createElement(TextArea, { value: components.links, onChange: (v) => set("links", v), rows: 2 })), /* @__PURE__ */ ShipReact$1.createElement(Field, { label: "Forms" }, /* @__PURE__ */ ShipReact$1.createElement(TextArea, { value: components.forms, onChange: (v) => set("forms", v), rows: 3 })), /* @__PURE__ */ ShipReact$1.createElement(Field, { label: "Cards" }, /* @__PURE__ */ ShipReact$1.createElement(TextArea, { value: components.cards, onChange: (v) => set("cards", v), rows: 2 })), /* @__PURE__ */ ShipReact$1.createElement(Field, { label: "Navigation" }, /* @__PURE__ */ ShipReact$1.createElement(TextArea, { value: components.nav, onChange: (v) => set("nav", v), rows: 2 })), /* @__PURE__ */ ShipReact$1.createElement(Field, { label: "Footer" }, /* @__PURE__ */ ShipReact$1.createElement(TextArea, { value: components.footer, onChange: (v) => set("footer", v), rows: 2 })));
+  )), /* @__PURE__ */ ShipReact$2.createElement(SectionTitle, null, "Everything else"), /* @__PURE__ */ ShipReact$2.createElement(Accordion, { label: "Links", defaultOpen: Boolean(components.links.trim()) }, /* @__PURE__ */ ShipReact$2.createElement(TextArea, { value: components.links, onChange: (v) => set("links", v), rows: 2 })), /* @__PURE__ */ ShipReact$2.createElement(Accordion, { label: "Forms", defaultOpen: Boolean(components.forms.trim()) }, /* @__PURE__ */ ShipReact$2.createElement(TextArea, { value: components.forms, onChange: (v) => set("forms", v), rows: 3 })), /* @__PURE__ */ ShipReact$2.createElement(Accordion, { label: "Cards", defaultOpen: Boolean(components.cards.trim()) }, /* @__PURE__ */ ShipReact$2.createElement(TextArea, { value: components.cards, onChange: (v) => set("cards", v), rows: 2 })), /* @__PURE__ */ ShipReact$2.createElement(Accordion, { label: "Navigation" }, /* @__PURE__ */ ShipReact$2.createElement(TextArea, { value: components.nav, onChange: (v) => set("nav", v), rows: 2 })), /* @__PURE__ */ ShipReact$2.createElement(Accordion, { label: "Footer" }, /* @__PURE__ */ ShipReact$2.createElement(TextArea, { value: components.footer, onChange: (v) => set("footer", v), rows: 2 })));
 }
-function VoiceTab({ guide, patch }) {
-  const { voice } = guide;
-  return /* @__PURE__ */ ShipReact$1.createElement("div", null, /* @__PURE__ */ ShipReact$1.createElement(Note, null, "Tokens alone still produce generic sites. This tab is what stops an AI writing in default SaaS enthusiasm."), /* @__PURE__ */ ShipReact$1.createElement(Field, { label: "Tone", hint: "How this site sounds. One or two sentences." }, /* @__PURE__ */ ShipReact$1.createElement(
-    TextArea,
+function GuardrailsTab({ guide, patch }) {
+  const theme = useTheme();
+  const { motion, imagery, a11y, rules } = guide;
+  return /* @__PURE__ */ ShipReact$2.createElement("div", null, /* @__PURE__ */ ShipReact$2.createElement(
+    "div",
     {
-      value: voice.tone,
-      onChange: (tone) => patch({ voice: { tone } }),
-      rows: 3,
-      placeholder: "Plain and specific. Short sentences. Explains rather than sells, and never uses an exclamation mark."
-    }
-  )), /* @__PURE__ */ ShipReact$1.createElement(
-    Field,
-    {
-      label: "Headline maximum words",
-      hint: "A hard cap. Without one, headlines drift to fourteen words."
+      className: "styleg-guardrails-block",
+      style: {
+        background: theme.bgSecondary,
+        borderColor: theme.accent
+      }
     },
-    /* @__PURE__ */ ShipReact$1.createElement(
-      NumberInput,
+    /* @__PURE__ */ ShipReact$2.createElement(SectionTitle, null, /* @__PURE__ */ ShipReact$2.createElement("span", { style: { display: "inline-flex", alignItems: "center", gap: 4, verticalAlign: "middle" } }, /* @__PURE__ */ ShipReact$2.createElement(Icon, { name: "check-text", size: 12 }), " Always")),
+    /* @__PURE__ */ ShipReact$2.createElement(
+      ChipList,
       {
-        value: voice.headlineMaxWords,
-        onChange: (headlineMaxWords) => patch({ voice: { headlineMaxWords } })
+        label: "",
+        values: rules.always,
+        onChange: (always) => patch({ rules: { always } }),
+        placeholder: "Always check the layout at 375px first"
       }
     )
-  ), /* @__PURE__ */ ShipReact$1.createElement(
-    ChipList,
+  ), /* @__PURE__ */ ShipReact$2.createElement(
+    "div",
     {
-      label: "Call-to-action examples",
-      values: voice.ctaExamples,
-      onChange: (ctaExamples) => patch({ voice: { ctaExamples } }),
-      placeholder: "See the projects",
-      hint: "Real button labels in this site's register. An AI copies the register far more reliably than it follows a description of it."
-    }
-  ), /* @__PURE__ */ ShipReact$1.createElement(
-    ChipList,
+      className: "styleg-guardrails-block",
+      style: {
+        background: theme.bgSecondary,
+        borderColor: theme.error
+      }
+    },
+    /* @__PURE__ */ ShipReact$2.createElement(SectionTitle, null, /* @__PURE__ */ ShipReact$2.createElement("span", { style: { display: "inline-flex", alignItems: "center", gap: 4, verticalAlign: "middle" } }, /* @__PURE__ */ ShipReact$2.createElement(Icon, { name: "x-mark", size: 12 }), " Never")),
+    /* @__PURE__ */ ShipReact$2.createElement(
+      ChipList,
+      {
+        label: "",
+        values: rules.never,
+        onChange: (never) => patch({ rules: { never } }),
+        placeholder: "Never use a drop shadow"
+      }
+    )
+  ), /* @__PURE__ */ ShipReact$2.createElement(Note, { tone: "warn" }, "The highest-leverage part of the whole document. The defaults are the anti-generic rules from the design-direction skill — remove any that don't apply, and add the ones specific to this site."), /* @__PURE__ */ ShipReact$2.createElement(Accordion, { label: "Motion", defaultOpen: false }, /* @__PURE__ */ ShipReact$2.createElement("div", { className: "styleg-grid-2" }, /* @__PURE__ */ ShipReact$2.createElement(Field, { label: "Duration" }, /* @__PURE__ */ ShipReact$2.createElement(
+    TextInput,
     {
-      label: "Banned words",
-      values: voice.bannedWords,
-      onChange: (bannedWords) => patch({ voice: { bannedWords } }),
-      placeholder: "seamless",
-      hint: "Never to appear, in any form. The defaults are the usual marketing-fluff offenders."
+      value: motion.duration,
+      onChange: (duration) => patch({ motion: { duration } })
     }
-  ));
-}
-function RulesTab({ guide, patch }) {
-  const { motion, imagery, a11y, rules } = guide;
-  return /* @__PURE__ */ ShipReact$1.createElement("div", null, /* @__PURE__ */ ShipReact$1.createElement(SectionTitle, null, "Motion"), /* @__PURE__ */ ShipReact$1.createElement("div", { className: "styleg-grid-2" }, /* @__PURE__ */ ShipReact$1.createElement(Field, { label: "Duration" }, /* @__PURE__ */ ShipReact$1.createElement(TextInput, { value: motion.duration, onChange: (duration) => patch({ motion: { duration } }) })), /* @__PURE__ */ ShipReact$1.createElement(Field, { label: "Easing" }, /* @__PURE__ */ ShipReact$1.createElement(TextInput, { value: motion.easing, onChange: (easing) => patch({ motion: { easing } }) }))), /* @__PURE__ */ ShipReact$1.createElement(Field, { label: "Effect budget", hint: "How much movement this site gets in total." }, /* @__PURE__ */ ShipReact$1.createElement(
+  )), /* @__PURE__ */ ShipReact$2.createElement(Field, { label: "Easing" }, /* @__PURE__ */ ShipReact$2.createElement(TextInput, { value: motion.easing, onChange: (easing) => patch({ motion: { easing } }) }))), /* @__PURE__ */ ShipReact$2.createElement(Field, { label: "Effect budget", hint: "How much movement this site gets in total." }, /* @__PURE__ */ ShipReact$2.createElement(
     TextArea,
     {
       value: motion.effectBudget,
       onChange: (effectBudget) => patch({ motion: { effectBudget } }),
       rows: 2
     }
-  )), /* @__PURE__ */ ShipReact$1.createElement(Field, { label: "Reduced motion" }, /* @__PURE__ */ ShipReact$1.createElement(
+  )), /* @__PURE__ */ ShipReact$2.createElement(Field, { label: "Reduced motion" }, /* @__PURE__ */ ShipReact$2.createElement(
     TextArea,
     {
       value: motion.reducedMotion,
       onChange: (reducedMotion) => patch({ motion: { reducedMotion } }),
       rows: 2
     }
-  )), /* @__PURE__ */ ShipReact$1.createElement(SectionTitle, null, "Imagery"), /* @__PURE__ */ ShipReact$1.createElement(Field, { label: "Style", hint: "What the photography is of, and how it looks." }, /* @__PURE__ */ ShipReact$1.createElement(TextArea, { value: imagery.style, onChange: (style) => patch({ imagery: { style } }), rows: 2 })), /* @__PURE__ */ ShipReact$1.createElement(Field, { label: "Treatment" }, /* @__PURE__ */ ShipReact$1.createElement(
+  ))), /* @__PURE__ */ ShipReact$2.createElement(Accordion, { label: "Imagery", defaultOpen: false }, /* @__PURE__ */ ShipReact$2.createElement(Field, { label: "Style", hint: "What the photography is of, and how it looks." }, /* @__PURE__ */ ShipReact$2.createElement(
+    TextArea,
+    {
+      value: imagery.style,
+      onChange: (style) => patch({ imagery: { style } }),
+      rows: 2
+    }
+  )), /* @__PURE__ */ ShipReact$2.createElement(Field, { label: "Treatment" }, /* @__PURE__ */ ShipReact$2.createElement(
     TextInput,
     {
       value: imagery.treatment,
       onChange: (treatment) => patch({ imagery: { treatment } })
     }
-  )), /* @__PURE__ */ ShipReact$1.createElement(Field, { label: "Aspect ratios" }, /* @__PURE__ */ ShipReact$1.createElement(
+  )), /* @__PURE__ */ ShipReact$2.createElement(Field, { label: "Aspect ratios" }, /* @__PURE__ */ ShipReact$2.createElement(
     TextInput,
     {
       value: imagery.aspectRatios,
       onChange: (aspectRatios) => patch({ imagery: { aspectRatios } })
     }
-  )), /* @__PURE__ */ ShipReact$1.createElement(Field, { label: "Alt text rule" }, /* @__PURE__ */ ShipReact$1.createElement(
+  )), /* @__PURE__ */ ShipReact$2.createElement(Field, { label: "Alt text rule" }, /* @__PURE__ */ ShipReact$2.createElement(
     TextArea,
     {
       value: imagery.altTextRule,
       onChange: (altTextRule) => patch({ imagery: { altTextRule } }),
       rows: 2
     }
-  )), /* @__PURE__ */ ShipReact$1.createElement(SectionTitle, null, "Accessibility"), /* @__PURE__ */ ShipReact$1.createElement(Field, { label: "Minimum contrast" }, /* @__PURE__ */ ShipReact$1.createElement(
+  ))), /* @__PURE__ */ ShipReact$2.createElement(Accordion, { label: "Accessibility", defaultOpen: false }, /* @__PURE__ */ ShipReact$2.createElement(Field, { label: "Minimum contrast" }, /* @__PURE__ */ ShipReact$2.createElement(
     TextInput,
     {
       value: a11y.contrastMin,
       onChange: (contrastMin) => patch({ a11y: { contrastMin } })
     }
-  )), /* @__PURE__ */ ShipReact$1.createElement("div", { className: "styleg-grid-2" }, /* @__PURE__ */ ShipReact$1.createElement(Field, { label: "Focus ring" }, /* @__PURE__ */ ShipReact$1.createElement(TextInput, { value: a11y.focusRing, onChange: (focusRing) => patch({ a11y: { focusRing } }) })), /* @__PURE__ */ ShipReact$1.createElement(Field, { label: "Tap targets" }, /* @__PURE__ */ ShipReact$1.createElement(TextInput, { value: a11y.tapTarget, onChange: (tapTarget) => patch({ a11y: { tapTarget } }) }))), /* @__PURE__ */ ShipReact$1.createElement(SectionTitle, null, "Always / Never"), /* @__PURE__ */ ShipReact$1.createElement(Note, null, "The highest-leverage part of the whole document. The defaults are the anti-generic rules from the design-direction skill — remove any that don't apply, and add the ones specific to this site."), /* @__PURE__ */ ShipReact$1.createElement(
-    ChipList,
+  )), /* @__PURE__ */ ShipReact$2.createElement("div", { className: "styleg-grid-2" }, /* @__PURE__ */ ShipReact$2.createElement(Field, { label: "Focus ring" }, /* @__PURE__ */ ShipReact$2.createElement(
+    TextInput,
     {
-      label: "Always",
-      values: rules.always,
-      onChange: (always) => patch({ rules: { always } }),
-      placeholder: "Always check the layout at 375px first"
+      value: a11y.focusRing,
+      onChange: (focusRing) => patch({ a11y: { focusRing } })
     }
-  ), /* @__PURE__ */ ShipReact$1.createElement(
-    ChipList,
+  )), /* @__PURE__ */ ShipReact$2.createElement(Field, { label: "Tap targets" }, /* @__PURE__ */ ShipReact$2.createElement(
+    TextInput,
     {
-      label: "Never",
-      values: rules.never,
-      onChange: (never) => patch({ rules: { never } }),
-      placeholder: "Never use a drop shadow"
+      value: a11y.tapTarget,
+      onChange: (tapTarget) => patch({ a11y: { tapTarget } })
     }
-  ));
+  )))));
 }
-const TIER_OPTIONS = [
-  { value: "tier1", label: "Tier 1 — static (--color-bg, --text-xl, …)" },
-  { value: "tier2", label: "Tier 2 — Next.js + Tailwind (--background, @theme)" },
-  { value: "unknown", label: "Not sure — use Tier 1 names" }
+const TIER_TOGGLE_ITEMS = [
+  { value: "tier1", label: "Tier 1 · static", icon: "file" },
+  { value: "tier2", label: "Tier 2 · Next.js", icon: "code" },
+  { value: "unknown", label: "Auto-detect", icon: "dots" }
 ];
 function ExportTab(props) {
   const theme = useTheme();
   const { guide, patch, busy } = props;
-  return /* @__PURE__ */ ShipReact$1.createElement("div", null, /* @__PURE__ */ ShipReact$1.createElement(
+  return /* @__PURE__ */ ShipReact$2.createElement("div", null, /* @__PURE__ */ ShipReact$2.createElement(
     Field,
     {
       label: "Token naming",
-      hint: "Which starter template this project uses. It decides the variable names in the exported token block — getting it wrong produces CSS that doesn't match the stylesheet."
+      hint: "Which starter template this project uses. Decides the variable names in the exported token block."
     },
-    /* @__PURE__ */ ShipReact$1.createElement(
-      Select,
+    /* @__PURE__ */ ShipReact$2.createElement(
+      ToggleButtons,
       {
         value: guide.meta.tier,
-        options: TIER_OPTIONS,
+        items: TIER_TOGGLE_ITEMS,
         onChange: (tier) => patch({ meta: { tier } })
       }
     )
-  ), /* @__PURE__ */ ShipReact$1.createElement(SectionTitle, null, "Hand it to an AI"), /* @__PURE__ */ ShipReact$1.createElement("div", { className: "styleg-row", style: { marginBottom: 10 } }, /* @__PURE__ */ ShipReact$1.createElement(
+  ), /* @__PURE__ */ ShipReact$2.createElement(SectionTitle, null, "Hand it to an AI"), /* @__PURE__ */ ShipReact$2.createElement("div", { className: "styleg-row", style: { marginBottom: 10 } }, /* @__PURE__ */ ShipReact$2.createElement(
     "button",
     {
       type: "button",
@@ -2739,7 +3605,7 @@ function ExportTab(props) {
       disabled: busy !== null
     },
     "Copy AI prompt"
-  ), /* @__PURE__ */ ShipReact$1.createElement(
+  ), /* @__PURE__ */ ShipReact$2.createElement(
     "button",
     {
       type: "button",
@@ -2748,41 +3614,127 @@ function ExportTab(props) {
       onClick: props.onSave,
       disabled: busy !== null
     },
-    busy === "save" ? /* @__PURE__ */ ShipReact$1.createElement("span", { className: "styleg-spinner" }) : null,
+    busy === "save" ? /* @__PURE__ */ ShipReact$2.createElement("span", { className: "styleg-spinner" }) : null,
     "Save STYLEGUIDE.md"
-  )), /* @__PURE__ */ ShipReact$1.createElement(SectionTitle, null, "Make sure the agent reads it"), /* @__PURE__ */ ShipReact$1.createElement("p", { className: "styleg-hint", style: { color: theme.textMuted, marginTop: 0, marginBottom: 8 } }, "A file in the repo does nothing unless something points at it. This appends one line —", " ", /* @__PURE__ */ ShipReact$1.createElement("em", null, props.pointerLine), " — to the instructions file your agent already reads. It's added once; pressing it twice changes nothing."), /* @__PURE__ */ ShipReact$1.createElement("div", { className: "styleg-row", style: { marginBottom: 4 } }, /* @__PURE__ */ ShipReact$1.createElement(
-    "button",
-    {
-      type: "button",
-      className: "styleg-btn",
-      style: { background: theme.bgTertiary, color: theme.textSecondary },
-      onClick: () => props.onAddPointer("CLAUDE.md"),
-      disabled: busy !== null
-    },
-    "Add to CLAUDE.md"
-  ), /* @__PURE__ */ ShipReact$1.createElement(
-    "button",
-    {
-      type: "button",
-      className: "styleg-btn",
-      style: { background: theme.bgTertiary, color: theme.textSecondary },
-      onClick: () => props.onAddPointer("AGENTS.md"),
-      disabled: busy !== null
-    },
-    "Add to AGENTS.md"
-  )), /* @__PURE__ */ ShipReact$1.createElement(SectionTitle, null, "The document"), /* @__PURE__ */ ShipReact$1.createElement(
+  )), /* @__PURE__ */ ShipReact$2.createElement(SectionTitle, null, "The document"), /* @__PURE__ */ ShipReact$2.createElement(
     "div",
     {
       className: "styleg-doc",
-      style: { background: theme.bgSecondary, color: theme.textSecondary, border: `1px solid ${theme.border}` }
+      style: {
+        background: theme.bgSecondary,
+        color: theme.textSecondary,
+        border: `1px solid ${theme.border}`
+      }
     },
     props.document
   ));
 }
+function tryResolveClamp(input) {
+  const match = input.match(/clamp\(([^,]+),\s*([^,]+),\s*([^)]+)\)/);
+  if (!match) return tryResolveCssSize(input);
+  return tryResolveCssSize(match[2].trim());
+}
+function tryResolveCssSize(input) {
+  const trimmed = input.trim();
+  const px = parseFloat(trimmed);
+  if (!isNaN(px) && trimmed.endsWith("px")) return trimmed;
+  if (trimmed.endsWith("rem")) return `${parseFloat(trimmed) * 16}px`;
+  if (trimmed.endsWith("ch")) return trimmed;
+  return px ? `${px}px` : trimmed;
+}
+const ShipReact$1 = window.__SHIPSTUDIO_REACT__;
+const SECTIONS = [
+  { id: "direction", label: "Direction", icon: "compass" },
+  { id: "tokens", label: "Tokens", icon: "square-stack" },
+  { id: "components", label: "Components", icon: "layers" },
+  { id: "guardrails", label: "Guardrails", icon: "shield" },
+  { id: "export", label: "Export", icon: "tray-up" }
+];
+function sectionCompleteness(guide) {
+  const { brand, color, type, layout, components, voice, rules, motion, imagery, a11y } = guide;
+  const directionFull = Boolean(
+    guide.meta.siteName.trim() && brand.adjectives.some((w2) => w2.trim()) && brand.direction.trim() && voice.tone.trim()
+  );
+  const directionPartial = Boolean(
+    guide.meta.siteName.trim() || brand.adjectives.some((w2) => w2.trim()) || brand.direction.trim()
+  );
+  const tokensFull = Boolean(
+    color.bg && color.accent && type.display.family.trim() && type.body.family.trim() && layout.maxWidth.trim()
+  );
+  const tokensPartial = Boolean(
+    color.bg || type.display.family.trim() || type.body.family.trim()
+  );
+  const componentsFull = Boolean(
+    components.buttons.variants.length > 0 && components.links.trim() && components.nav.trim()
+  );
+  const componentsPartial = Boolean(
+    components.buttons.variants.length > 0 || components.links.trim() || components.forms.trim() || components.nav.trim()
+  );
+  const guardrailsFull = Boolean(
+    rules.always.length > 0 && rules.never.length > 0 && motion.effectBudget.trim() && imagery.style.trim()
+  );
+  const guardrailsPartial = Boolean(
+    rules.always.length > 0 || rules.never.length > 0 || motion.effectBudget.trim()
+  );
+  const exportReady = isUsable(guide);
+  return {
+    direction: directionFull ? "full" : directionPartial ? "partial" : "empty",
+    tokens: tokensFull ? "full" : tokensPartial ? "partial" : "empty",
+    components: componentsFull ? "full" : componentsPartial ? "partial" : "empty",
+    guardrails: guardrailsFull ? "full" : guardrailsPartial ? "partial" : "empty",
+    export: exportReady ? "full" : "partial"
+  };
+}
+function Nav({ active, onSelect, completeness }) {
+  const theme = useTheme();
+  return /* @__PURE__ */ ShipReact$1.createElement("div", { className: "styleg-nav", style: { background: theme.bgSecondary } }, SECTIONS.map((section2) => {
+    const isActive = active === section2.id;
+    const state = completeness[section2.id];
+    const dotColor = state === "full" ? theme.success : state === "partial" ? "var(--warning, #f59e0b)" : theme.border;
+    return /* @__PURE__ */ ShipReact$1.createElement(
+      "button",
+      {
+        key: section2.id,
+        className: `styleg-nav-item${isActive ? " active" : ""}`,
+        style: {
+          background: isActive ? theme.bgTertiary : "transparent",
+          color: isActive ? theme.textPrimary : theme.textMuted,
+          fontWeight: isActive ? 600 : 400,
+          // Active left bar via borderLeft
+          borderLeft: isActive ? `2px solid ${theme.accent}` : "2px solid transparent"
+        },
+        onClick: () => onSelect(section2.id),
+        title: `${section2.label}${state === "empty" ? " (empty)" : state === "partial" ? " (partial)" : ""}`
+      },
+      /* @__PURE__ */ ShipReact$1.createElement("span", { className: "styleg-nav-icon" }, /* @__PURE__ */ ShipReact$1.createElement(Icon, { name: section2.icon, size: 14 })),
+      /* @__PURE__ */ ShipReact$1.createElement("span", { className: "styleg-nav-label" }, section2.label),
+      /* @__PURE__ */ ShipReact$1.createElement(
+        "span",
+        {
+          className: "styleg-nav-dot",
+          style: { background: dotColor }
+        }
+      )
+    );
+  }));
+}
+async function loadStorage(ctx) {
+  try {
+    return await ctx.storage.read() ?? {};
+  } catch {
+    return {};
+  }
+}
+async function saveStorage(ctx, patch) {
+  const current = await loadStorage(ctx);
+  const next = { ...current, ...patch };
+  await ctx.storage.write(next);
+  return next;
+}
 const ShipReact = window.__SHIPSTUDIO_REACT__;
 const GUIDE_PATH = "STYLEGUIDE.md";
 const ALTERNATE_PATH = "STYLEGUIDE.new.md";
-function Icon() {
+function ToolbarIcon() {
   return /* @__PURE__ */ ShipReact.createElement("svg", { width: "15", height: "15", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.8" }, /* @__PURE__ */ ShipReact.createElement("circle", { cx: "12", cy: "12", r: "9" }), /* @__PURE__ */ ShipReact.createElement("circle", { cx: "8.5", cy: "9.5", r: "1.3", fill: "currentColor", stroke: "none" }), /* @__PURE__ */ ShipReact.createElement("circle", { cx: "15.5", cy: "9.5", r: "1.3", fill: "currentColor", stroke: "none" }), /* @__PURE__ */ ShipReact.createElement("circle", { cx: "12", cy: "16", r: "1.3", fill: "currentColor", stroke: "none" }));
 }
 function Panel({ onClose }) {
@@ -2794,13 +3746,16 @@ function Panel({ onClose }) {
     var _a;
     return defaultGuide(((_a = ctx == null ? void 0 : ctx.project) == null ? void 0 : _a.name) ?? "");
   });
-  const [tab, setTab] = useState("start");
+  const [section2, setSection] = useState("direction");
   const [description, setDescription] = useState("");
   const [hydrated, setHydrated] = useState(false);
+  const [provider, setProvider] = useState("claude");
+  const [availableProviders, setAvailableProviders] = useState([]);
   const [busy, setBusy] = useState(null);
   const [status, setStatus] = useState(null);
   const [scanReport, setScanReport] = useState(null);
   const [pendingSave, setPendingSave] = useState(null);
+  const [presetsOpen, setPresetsOpen] = useState(false);
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -2813,11 +3768,19 @@ function Panel({ onClose }) {
       if (cancelled) return;
       if (data.schema === 1 && data.guide) {
         setGuide(mergeGuide(defaultGuide(context.project.name), data.guide));
-        if (data.lastTab) setTab(data.lastTab);
+        if (data.lastSection) setSection(data.lastSection);
       } else {
         setGuide(defaultGuide(context.project.name));
       }
       if (data.description) setDescription(data.description);
+      const avail = await detectProviders(context.shell);
+      if (!cancelled) setAvailableProviders(avail);
+      const stored = data.provider;
+      if (stored && avail.includes(stored)) {
+        setProvider(stored);
+      } else if (avail.length > 0) {
+        setProvider(avail[0]);
+      }
       setHydrated(true);
     })();
     return () => {
@@ -2829,16 +3792,26 @@ function Panel({ onClose }) {
     const timer = setTimeout(() => {
       const context = ctxRef.current;
       if (!(context == null ? void 0 : context.project)) return;
-      void saveStorage(context, { schema: 1, guide, description, lastTab: tab });
+      void saveStorage(context, {
+        schema: 1,
+        guide,
+        description,
+        lastSection: section2,
+        provider
+      });
     }, 700);
     return () => clearTimeout(timer);
-  }, [guide, description, tab, hydrated]);
+  }, [guide, description, section2, provider, hydrated]);
   const patch = useCallback((value) => {
     setGuide(
-      (current) => mergeGuide(current, { ...value, meta: { ...value.meta, updatedAt: (/* @__PURE__ */ new Date()).toISOString() } })
+      (current) => mergeGuide(current, {
+        ...value,
+        meta: { ...value.meta, updatedAt: (/* @__PURE__ */ new Date()).toISOString() }
+      })
     );
   }, []);
   const documentText = useMemo(() => buildGuide(guide), [guide]);
+  const completeness = useMemo(() => sectionCompleteness(guide), [guide]);
   const run = useCallback(async (key, action) => {
     setBusy(key);
     setStatus(null);
@@ -2846,7 +3819,10 @@ function Panel({ onClose }) {
       const message = await action();
       if (message) setStatus({ text: message, tone: "info" });
     } catch (error) {
-      setStatus({ text: error instanceof Error ? error.message : String(error), tone: "error" });
+      setStatus({
+        text: error instanceof Error ? error.message : String(error),
+        tone: "error"
+      });
     } finally {
       setBusy(null);
     }
@@ -2866,11 +3842,18 @@ function Panel({ onClose }) {
     if (!guide.brand.adjectives.some((word) => word.trim())) {
       patch({ brand: { adjectives: preset.adjectives } });
     }
-    setStatus({ text: `Applied "${preset.label}". Adjust anything on the other tabs.`, tone: "info" });
+    setPresetsOpen(false);
+    setStatus({
+      text: `Applied "${preset.label}". Adjust anything on the other sections.`,
+      tone: "info"
+    });
   };
   const onArchetypeDefaults = () => {
     patch(ARCHETYPE_DEFAULTS[guide.brand.archetype]);
-    setStatus({ text: `Applied ${guide.brand.archetype} conventions to Layout.`, tone: "info" });
+    setStatus({
+      text: `Applied ${guide.brand.archetype} conventions to Layout.`,
+      tone: "info"
+    });
   };
   const draftInput = useCallback(async () => {
     const context = ctxRef.current;
@@ -2882,13 +3865,13 @@ function Panel({ onClose }) {
       existingTokens: buildTokenBlock(guide)
     };
   }, [guide, description]);
-  const onDraftWithClaude = () => void run("draft", async () => {
+  const onDraftWith = () => void run("draft", async () => {
     const context = ctxRef.current;
     if (!(context == null ? void 0 : context.project)) return null;
-    const outcome = await draftWithClaude(context.shell, await draftInput());
+    const outcome = await draftWith(context.shell, provider, await draftInput());
     if (!outcome.ok) throw new Error(outcome.message);
     patch(outcome.patch);
-    return "Draft applied. Everything is still editable — check the Colour and Voice tabs first.";
+    return "Draft applied. Everything is still editable — check the Colour and Voice sections first.";
   });
   const onAskAgent = () => void run("agent", async () => {
     const context = ctxRef.current;
@@ -2915,7 +3898,8 @@ function Panel({ onClose }) {
   };
   const onCopy = () => void run("copy", async () => {
     const copied = await copyText(buildPrompt(guide));
-    if (!copied) throw new Error("Could not reach the clipboard. Save STYLEGUIDE.md instead.");
+    if (!copied)
+      throw new Error("Could not reach the clipboard. Save STYLEGUIDE.md instead.");
     return "Style guide copied — paste it into any AI chat.";
   });
   const writeGuideTo = (path) => void run("save", async () => {
@@ -2940,15 +3924,20 @@ function Panel({ onClose }) {
     context.actions.refreshGitStatus();
     return `Written to ${GUIDE_PATH}. Review it before you commit.`;
   });
-  const onAddPointer = (file) => void run("pointer", async () => {
-    const context = ctxRef.current;
-    if (!(context == null ? void 0 : context.project)) return null;
-    const result = await appendLineOnce(context.shell, file, POINTER_LINE);
-    context.actions.refreshGitStatus();
-    return result === "added" ? `Pointer added to ${file}.` : `${file} already points at the guide.`;
-  });
+  const sharedSectionProps = { guide, patch };
   if (!(ctx == null ? void 0 : ctx.project)) {
-    return /* @__PURE__ */ ShipReact.createElement(Shell, { title: "Style Guide", onClose }, /* @__PURE__ */ ShipReact.createElement("div", { style: { color: theme.textMuted, textAlign: "center", padding: 40, fontSize: 13 } }, "Open a project first — a style guide belongs to a site."));
+    return /* @__PURE__ */ ShipReact.createElement(Shell, { title: "Style Guide", onClose }, /* @__PURE__ */ ShipReact.createElement(
+      "div",
+      {
+        style: {
+          color: theme.textMuted,
+          textAlign: "center",
+          padding: 40,
+          fontSize: 13
+        }
+      },
+      "Open a project first — a style guide belongs to a site."
+    ));
   }
   return /* @__PURE__ */ ShipReact.createElement(
     Shell,
@@ -3000,7 +3989,26 @@ function Panel({ onClose }) {
           "Overwrite"
         )
       ) : null,
-      footer: /* @__PURE__ */ ShipReact.createElement(ShipReact.Fragment, null, /* @__PURE__ */ ShipReact.createElement("span", { style: { color: (status == null ? void 0 : status.tone) === "error" ? theme.error : theme.textMuted, flex: 1 } }, (status == null ? void 0 : status.text) ?? (isUsable(guide) ? "Autosaved to this project. Nothing is written to your site until you export." : "Add a site name on the Brand tab — the guide is exportable without one, but it will be titled “Style guide — ”.")), /* @__PURE__ */ ShipReact.createElement(
+      footer: /* @__PURE__ */ ShipReact.createElement(ShipReact.Fragment, null, /* @__PURE__ */ ShipReact.createElement(
+        "span",
+        {
+          style: {
+            color: (status == null ? void 0 : status.tone) === "error" ? theme.error : theme.textMuted,
+            flex: 1,
+            display: "flex",
+            alignItems: "center",
+            gap: 5
+          }
+        },
+        status ? /* @__PURE__ */ ShipReact.createElement(
+          Icon,
+          {
+            name: status.tone === "error" ? "alert-triangle" : "check-circle",
+            size: 13
+          }
+        ) : null,
+        (status == null ? void 0 : status.text) ?? (isUsable(guide) ? "Autosaved to this project. Nothing is written to your site until you export." : "Add a site name and pick a palette — the guide is exportable without them, but it will be thin.")
+      ), /* @__PURE__ */ ShipReact.createElement(
         "button",
         {
           className: "styleg-btn",
@@ -3008,6 +4016,7 @@ function Panel({ onClose }) {
           onClick: onCopy,
           disabled: busy !== null
         },
+        /* @__PURE__ */ ShipReact.createElement(Icon, { name: "clipboard", size: 12 }),
         "Copy AI prompt"
       ), /* @__PURE__ */ ShipReact.createElement(
         "button",
@@ -3017,53 +4026,319 @@ function Panel({ onClose }) {
           onClick: onSave,
           disabled: busy !== null
         },
-        busy === "save" ? /* @__PURE__ */ ShipReact.createElement("span", { className: "styleg-spinner" }) : null,
+        busy === "save" ? /* @__PURE__ */ ShipReact.createElement("span", { className: "styleg-spinner" }) : /* @__PURE__ */ ShipReact.createElement(Icon, { name: "disk", size: 12 }),
         "Save STYLEGUIDE.md"
       ))
     },
-    /* @__PURE__ */ ShipReact.createElement("div", { className: "styleg-body" }, /* @__PURE__ */ ShipReact.createElement("div", { className: "styleg-form" }, /* @__PURE__ */ ShipReact.createElement("div", { className: "styleg-tabs", style: { borderBottom: `1px solid ${theme.border}` } }, TABS.map((item) => /* @__PURE__ */ ShipReact.createElement(
+    /* @__PURE__ */ ShipReact.createElement("div", { className: "styleg-shelf", style: { borderColor: theme.border } }, /* @__PURE__ */ ShipReact.createElement(
       "button",
       {
-        key: item.id,
-        className: "styleg-tab",
-        style: {
-          background: tab === item.id ? theme.bgSecondary : "transparent",
-          color: tab === item.id ? theme.textPrimary : theme.textMuted,
-          fontWeight: tab === item.id ? 600 : 400
-        },
-        onClick: () => setTab(item.id)
+        type: "button",
+        className: "styleg-shelf-btn",
+        style: { background: theme.bgTertiary, color: theme.textSecondary },
+        onClick: onScan,
+        disabled: busy !== null,
+        title: "Scan this project"
       },
-      item.label
-    ))), /* @__PURE__ */ ShipReact.createElement("div", { className: "styleg-tab-body" }, tab === "start" ? /* @__PURE__ */ ShipReact.createElement(
-      StartTab,
+      /* @__PURE__ */ ShipReact.createElement(Icon, { name: "scan", size: 12 }),
+      busy === "scan" ? "Scanning…" : "Scan"
+    ), /* @__PURE__ */ ShipReact.createElement("div", { style: { position: "relative" } }, /* @__PURE__ */ ShipReact.createElement(
+      "button",
       {
-        guide,
-        patch,
-        busy,
-        scanReport,
+        type: "button",
+        className: "styleg-shelf-btn",
+        style: { background: theme.bgTertiary, color: theme.textSecondary },
+        onClick: () => setPresetsOpen((prev) => !prev),
+        disabled: busy !== null
+      },
+      /* @__PURE__ */ ShipReact.createElement(Icon, { name: "grid", size: 12 }),
+      "Presets ▾"
+    ), presetsOpen ? /* @__PURE__ */ ShipReact.createElement(
+      "div",
+      {
+        style: {
+          position: "absolute",
+          top: "100%",
+          left: 0,
+          marginTop: 4,
+          width: 240,
+          background: theme.bgPrimary,
+          border: `1px solid ${theme.border}`,
+          borderRadius: 6,
+          zIndex: 10,
+          boxShadow: "0 4px 12px rgba(0,0,0,0.3)"
+        }
+      },
+      STYLE_PRESETS.map((preset) => /* @__PURE__ */ ShipReact.createElement(
+        "button",
+        {
+          key: preset.id,
+          type: "button",
+          className: "styleg-preset-card",
+          style: {
+            display: "block",
+            width: "100%",
+            textAlign: "left",
+            background: "none",
+            color: theme.textSecondary,
+            fontSize: 11,
+            padding: "8px 10px",
+            border: "none",
+            borderRadius: 0,
+            fontFamily: "inherit",
+            cursor: "pointer"
+          },
+          onClick: () => onPreset(preset.id)
+        },
+        /* @__PURE__ */ ShipReact.createElement(
+          "div",
+          {
+            className: "styleg-preset-specimen",
+            style: {
+              background: preset.swatches[0],
+              color: "#1c1917",
+              borderRadius: 4,
+              padding: "5px 7px",
+              marginBottom: 6,
+              fontSize: 13,
+              fontWeight: 600,
+              lineHeight: 1.2,
+              fontFamily: preset.fontPair.split(" · ")[0] + ", sans-serif"
+            }
+          },
+          "Ag",
+          /* @__PURE__ */ ShipReact.createElement(
+            "span",
+            {
+              style: {
+                color: preset.swatches[2],
+                textDecoration: "underline",
+                fontSize: 11
+              }
+            },
+            " ",
+            "link"
+          )
+        ),
+        /* @__PURE__ */ ShipReact.createElement("strong", { style: { display: "block", fontSize: 11 } }, preset.label),
+        /* @__PURE__ */ ShipReact.createElement(
+          "span",
+          {
+            style: {
+              display: "flex",
+              alignItems: "center",
+              gap: 4,
+              marginTop: 2
+            }
+          },
+          preset.swatches.map((hex, i) => /* @__PURE__ */ ShipReact.createElement(
+            "span",
+            {
+              key: i,
+              style: {
+                width: 8,
+                height: 8,
+                borderRadius: "50%",
+                background: hex,
+                display: "inline-block",
+                border: "1px solid rgba(128,128,128,0.3)"
+              }
+            }
+          )),
+          /* @__PURE__ */ ShipReact.createElement("span", { style: { fontSize: 10, color: theme.textMuted } }, preset.fontPair)
+        )
+      )),
+      /* @__PURE__ */ ShipReact.createElement(
+        "button",
+        {
+          type: "button",
+          style: {
+            display: "block",
+            width: "100%",
+            textAlign: "left",
+            background: "none",
+            color: theme.textMuted,
+            fontSize: 10,
+            padding: "5px 10px",
+            border: "none",
+            borderTop: `1px solid ${theme.border}`,
+            borderRadius: 0,
+            fontFamily: "inherit",
+            cursor: "pointer"
+          },
+          onClick: () => setPresetsOpen(false)
+        },
+        "Close"
+      )
+    ) : null), /* @__PURE__ */ ShipReact.createElement(
+      "button",
+      {
+        type: "button",
+        className: "styleg-shelf-btn",
+        style: { background: theme.bgTertiary, color: theme.textSecondary },
+        onClick: onImportDraft,
+        disabled: busy !== null
+      },
+      /* @__PURE__ */ ShipReact.createElement(Icon, { name: "download", size: 12 }),
+      "Import"
+    ), /* @__PURE__ */ ShipReact.createElement(
+      "button",
+      {
+        type: "button",
+        className: "styleg-shelf-btn",
+        style: { background: theme.bgTertiary, color: theme.textSecondary },
+        onClick: onArchetypeDefaults,
+        disabled: busy !== null
+      },
+      /* @__PURE__ */ ShipReact.createElement(Icon, { name: "cube", size: 12 }),
+      "Archetype"
+    ), /* @__PURE__ */ ShipReact.createElement("span", { className: "styleg-shelf-spacer" }), /* @__PURE__ */ ShipReact.createElement(
+      "button",
+      {
+        type: "button",
+        className: "styleg-ghost-link",
+        style: { color: theme.textMuted },
+        onClick: onReset,
+        disabled: busy !== null
+      },
+      /* @__PURE__ */ ShipReact.createElement(Icon, { name: "undo", size: 12 }),
+      "Reset"
+    )),
+    /* @__PURE__ */ ShipReact.createElement("div", { className: "styleg-body" }, /* @__PURE__ */ ShipReact.createElement(Nav, { active: section2, onSelect: setSection, completeness }), /* @__PURE__ */ ShipReact.createElement("div", { className: "styleg-form" }, /* @__PURE__ */ ShipReact.createElement("div", { className: "styleg-tab-body" }, section2 === "direction" ? /* @__PURE__ */ ShipReact.createElement(ShipReact.Fragment, null, /* @__PURE__ */ ShipReact.createElement(
+      AIDraftBlock,
+      {
         description,
         onDescriptionChange: setDescription,
-        onScan,
-        onPreset,
-        onArchetypeDefaults,
-        onDraftWithClaude,
+        provider,
+        availableProviders,
+        onProviderChange: setProvider,
+        onDraftWith,
         onAskAgent,
-        onImportDraft,
-        onReset
+        busy
       }
-    ) : null, tab === "brand" ? /* @__PURE__ */ ShipReact.createElement(BrandTab, { guide, patch }) : null, tab === "colour" ? /* @__PURE__ */ ShipReact.createElement(ColourTab, { guide, patch }) : null, tab === "type" ? /* @__PURE__ */ ShipReact.createElement(TypeTab, { guide, patch }) : null, tab === "layout" ? /* @__PURE__ */ ShipReact.createElement(LayoutTab, { guide, patch }) : null, tab === "components" ? /* @__PURE__ */ ShipReact.createElement(ComponentsTab, { guide, patch }) : null, tab === "voice" ? /* @__PURE__ */ ShipReact.createElement(VoiceTab, { guide, patch }) : null, tab === "rules" ? /* @__PURE__ */ ShipReact.createElement(RulesTab, { guide, patch }) : null, tab === "export" ? /* @__PURE__ */ ShipReact.createElement(
+    ), /* @__PURE__ */ ShipReact.createElement(DirectionTab, { ...sharedSectionProps })) : null, section2 === "tokens" ? /* @__PURE__ */ ShipReact.createElement(TokensTab, { ...sharedSectionProps }) : null, section2 === "components" ? /* @__PURE__ */ ShipReact.createElement(ComponentsTab, { ...sharedSectionProps }) : null, section2 === "guardrails" ? /* @__PURE__ */ ShipReact.createElement(GuardrailsTab, { ...sharedSectionProps }) : null, section2 === "export" ? /* @__PURE__ */ ShipReact.createElement(
       ExportTab,
       {
-        guide,
-        patch,
-        busy,
+        ...sharedSectionProps,
         document: documentText,
-        pointerLine: POINTER_LINE,
         onCopy,
         onSave,
-        onAddPointer
+        busy
       }
     ) : null)), /* @__PURE__ */ ShipReact.createElement("div", { className: "styleg-pane", style: { background: theme.bgSecondary } }, /* @__PURE__ */ ShipReact.createElement(Preview, { guide })))
+  );
+}
+function AIDraftBlock({
+  description,
+  onDescriptionChange,
+  provider,
+  availableProviders,
+  onProviderChange,
+  onDraftWith,
+  onAskAgent,
+  busy
+}) {
+  var _a;
+  const theme = useTheme();
+  ((_a = PROVIDERS[provider]) == null ? void 0 : _a.label) ?? provider;
+  return /* @__PURE__ */ ShipReact.createElement(
+    "div",
+    {
+      style: {
+        marginBottom: 16,
+        padding: 12,
+        borderRadius: 8,
+        background: theme.bgSecondary,
+        border: `1px solid ${theme.border}`
+      }
+    },
+    /* @__PURE__ */ ShipReact.createElement("div", { style: { fontSize: 11, fontWeight: 600, marginBottom: 6, color: theme.textMuted } }, "DRAFT WITH AI"),
+    /* @__PURE__ */ ShipReact.createElement(
+      "textarea",
+      {
+        className: "styleg-textarea",
+        style: {
+          background: theme.bgTertiary,
+          color: theme.textPrimary,
+          border: `1px solid ${theme.border}`,
+          marginBottom: 8,
+          resize: "vertical",
+          minHeight: 56
+        },
+        value: description,
+        rows: 3,
+        placeholder: "A four-person architecture practice in Munich. Restrained, image-led, aimed at private clients planning a renovation.",
+        onChange: (e) => onDescriptionChange(e.target.value)
+      }
+    ),
+    /* @__PURE__ */ ShipReact.createElement("div", { style: { display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" } }, availableProviders.length > 1 ? availableProviders.map((id) => {
+      var _a2;
+      const active = id === provider;
+      const label = ((_a2 = PROVIDERS[id]) == null ? void 0 : _a2.label) ?? id;
+      const letter = label.charAt(0).toUpperCase();
+      return /* @__PURE__ */ ShipReact.createElement(
+        "button",
+        {
+          key: id,
+          type: "button",
+          className: "styleg-shelf-btn",
+          style: {
+            background: active ? theme.action : theme.bgTertiary,
+            color: active ? theme.actionText : theme.textSecondary,
+            border: active ? `1px solid ${theme.accent}` : `1px solid ${theme.border}`,
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 5
+          },
+          onClick: () => onProviderChange(id),
+          title: label
+        },
+        /* @__PURE__ */ ShipReact.createElement(
+          "span",
+          {
+            style: {
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              width: 16,
+              height: 16,
+              borderRadius: "50%",
+              background: active ? "rgba(255,255,255,0.2)" : theme.bgSecondary,
+              fontSize: 9,
+              fontWeight: 700,
+              lineHeight: 1
+            }
+          },
+          letter
+        ),
+        label
+      );
+    }) : null, /* @__PURE__ */ ShipReact.createElement(
+      "button",
+      {
+        type: "button",
+        className: "styleg-btn",
+        style: { background: theme.action, color: theme.actionText, fontSize: 11 },
+        onClick: onDraftWith,
+        disabled: busy !== null
+      },
+      busy === "draft" ? /* @__PURE__ */ ShipReact.createElement("span", { className: "styleg-spinner" }) : null,
+      busy === "draft" ? "Drafting…" : `Draft with ${availableProviders.length > 1 ? "" : "AI"}`
+    ), /* @__PURE__ */ ShipReact.createElement(
+      "button",
+      {
+        type: "button",
+        className: "styleg-btn",
+        style: {
+          background: theme.bgTertiary,
+          color: theme.textSecondary,
+          fontSize: 11
+        },
+        onClick: onAskAgent,
+        disabled: busy !== null
+      },
+      "Ask the agent instead"
+    ))
   );
 }
 function Shell({
@@ -3090,16 +4365,38 @@ function Shell({
         background: theme.bgPrimary,
         color: theme.textPrimary,
         border: `1px solid ${theme.border}`,
-        // Published as a custom property so the stylesheet can use the host
-        // theme's border colour in media queries.
         "--styleg-border": theme.border
       },
       onClick: (event) => event.stopPropagation()
     },
-    /* @__PURE__ */ ShipReact.createElement("div", { className: "styleg-modal-header", style: { borderBottom: `1px solid ${theme.border}` } }, /* @__PURE__ */ ShipReact.createElement("span", null, title), subtitle ? /* @__PURE__ */ ShipReact.createElement("span", { className: "styleg-sub", style: { color: theme.textMuted } }, subtitle) : null, /* @__PURE__ */ ShipReact.createElement("button", { className: "styleg-close", style: { color: theme.textMuted }, onClick: onClose }, "✕")),
+    /* @__PURE__ */ ShipReact.createElement(
+      "div",
+      {
+        className: "styleg-modal-header",
+        style: { borderBottom: `1px solid ${theme.border}` }
+      },
+      /* @__PURE__ */ ShipReact.createElement("span", null, title),
+      subtitle ? /* @__PURE__ */ ShipReact.createElement("span", { className: "styleg-sub", style: { color: theme.textMuted } }, subtitle) : null,
+      /* @__PURE__ */ ShipReact.createElement(
+        "button",
+        {
+          className: "styleg-close",
+          style: { color: theme.textMuted },
+          onClick: onClose
+        },
+        "✕"
+      )
+    ),
     children,
     confirm,
-    footer ? /* @__PURE__ */ ShipReact.createElement("div", { className: "styleg-modal-footer", style: { borderTop: `1px solid ${theme.border}` } }, footer) : null
+    footer ? /* @__PURE__ */ ShipReact.createElement(
+      "div",
+      {
+        className: "styleg-modal-footer",
+        style: { borderTop: `1px solid ${theme.border}` }
+      },
+      footer
+    ) : null
   ));
 }
 function formatBytes(bytes) {
@@ -3123,7 +4420,7 @@ function ToolbarButton() {
       title: "Style Guide — design rules for your AI",
       onClick: () => setOpen(true)
     },
-    /* @__PURE__ */ ShipReact.createElement(Icon, null)
+    /* @__PURE__ */ ShipReact.createElement(ToolbarIcon, null)
   ), open ? /* @__PURE__ */ ShipReact.createElement(Panel, { onClose: () => setOpen(false) }) : null);
 }
 const name = "Style Guide";

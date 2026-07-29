@@ -13,6 +13,93 @@ import { commandExists, lastJsonLine, readFile, writeFile } from './files.ts';
 import { isGuideLike, type DeepPartial, type StyleGuide } from './model.ts';
 import type { Shell } from './types.ts';
 
+// ---------------------------------------------------------------------------
+// Provider system — which AI CLI to shell out to
+// ---------------------------------------------------------------------------
+
+export type ProviderId = 'claude' | 'opencode' | 'codex' | 'gemini';
+
+const BRIEF_PLACEHOLDER = '<brief>';
+
+const identityUnwrap = (stdout: string): string => stdout;
+
+export interface Provider {
+  id: ProviderId;
+  label: string;
+  cmd: string;
+  args: string[];
+  unwrap: (stdout: string) => string;
+}
+
+export const PROVIDERS: Record<ProviderId, Provider> = {
+  claude: {
+    id: 'claude',
+    label: 'Claude',
+    cmd: 'claude',
+    args: ['-p', BRIEF_PLACEHOLDER, '--output-format', 'json'],
+    unwrap: (stdout) => unwrapCliOutput(stdout),
+  },
+  opencode: {
+    id: 'opencode',
+    label: 'OpenCode',
+    cmd: 'opencode',
+    args: ['run', '--format', 'json', BRIEF_PLACEHOLDER],
+    unwrap: (stdout) => unwrapOpenCodeJson(stdout),
+  },
+  codex: {
+    id: 'codex',
+    label: 'Codex',
+    cmd: 'codex',
+    args: ['exec', BRIEF_PLACEHOLDER],
+    unwrap: identityUnwrap,
+  },
+  gemini: {
+    id: 'gemini',
+    label: 'Gemini',
+    cmd: 'gemini',
+    args: ['-p', BRIEF_PLACEHOLDER],
+    unwrap: identityUnwrap,
+  },
+};
+
+const PRIORITY: ProviderId[] = ['claude', 'opencode', 'codex', 'gemini'];
+
+/** Which providers are on this machine, in priority order. */
+export async function detectProviders(shell: Shell): Promise<ProviderId[]> {
+  const available: ProviderId[] = [];
+  for (const id of PRIORITY) {
+    if (await commandExists(shell, PROVIDERS[id].cmd)) {
+      available.push(id);
+    }
+  }
+  return available;
+}
+
+function buildArgs(provider: Provider, brief: string): string[] {
+  return provider.args.map((arg) => (arg === BRIEF_PLACEHOLDER ? brief : arg));
+}
+
+/**
+ * OpenCode's `--format json` outputs newline-delimited JSON events.
+ * Pull the text from the last assistant-text event.
+ */
+export function unwrapOpenCodeJson(stdout: string): string {
+  const texts: string[] = [];
+  for (const line of stdout.split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    try {
+      const event = JSON.parse(trimmed) as { part?: { type?: string; text?: string } };
+      if (event?.part?.type === 'text' && typeof event.part.text === 'string') {
+        texts.push(event.part.text);
+      }
+    } catch {
+      // skip unparseable lines
+    }
+  }
+  return texts.length ? texts.join('\n') : stdout;
+}
+
 /** Where the hand-off files live. Inside our own namespace, gitignored. */
 export const BRIEF_PATH = '.shipstudio/styleguide/brief.md';
 export const DRAFT_PATH = '.shipstudio/styleguide/draft.json';
@@ -72,12 +159,6 @@ Produce this shape. Every field is optional; omit what you cannot decide well ra
     "display": { "family": "Google Font name", "google": true, "weights": [400, 700], "fallback": "serif" },
     "body":    { "family": "Google Font name", "google": true, "weights": [400, 600], "fallback": "sans-serif" },
     "headingCase": "sentence | title"
-  },
-  "voice": {
-    "tone": "one sentence describing how this site sounds",
-    "headlineMaxWords": 8,
-    "ctaExamples": ["three or four button labels in this site's register"],
-    "bannedWords": ["words this brand must never use"]
   },
   "imagery": { "style": "what the photography is of, and how it looks" },
   "rules": { "never": ["site-specific prohibitions, beyond the generic ones"] }
@@ -149,24 +230,34 @@ export type DraftOutcome =
   | { ok: false; code: 'no-cli' | 'failed' | 'unparseable'; message: string };
 
 /**
- * Run the draft.
+ * Run the draft with the chosen provider.
  *
- * `claude -p` can take the better part of a minute, so the timeout is generous;
- * the UI shows a spinner and says what it's waiting for.
+ * Every provider gets a generous timeout; the UI shows a spinner.
  */
-export async function draftWithClaude(shell: Shell, input: DraftInput): Promise<DraftOutcome> {
-  if (!(await commandExists(shell, 'claude'))) {
+export async function draftWith(shell: Shell, providerId: ProviderId, input: DraftInput): Promise<DraftOutcome> {
+  const provider = PROVIDERS[providerId];
+  if (!provider) {
+    return {
+      ok: false,
+      code: 'failed',
+      message: `Unknown AI provider: "${providerId}".`,
+    };
+  }
+
+  if (!(await commandExists(shell, provider.cmd))) {
     return {
       ok: false,
       code: 'no-cli',
       message:
-        "The `claude` command isn't on Ship Studio's PATH. Use “Ask the agent instead” below — it hands the same brief to the terminal.",
+        `The \`${provider.cmd}\` command isn't on Ship Studio's PATH. ` +
+        'Use "Ask the agent instead" below — it hands the same brief to the terminal.',
     };
   }
 
   const brief = buildBrief(input);
+  const args = buildArgs(provider, brief);
   const result = await shell
-    .exec('claude', ['-p', brief, '--output-format', 'json'], { timeout: 240 })
+    .exec(provider.cmd, args, { timeout: 240 })
     .catch((error: unknown) => {
       return { stdout: '', stderr: error instanceof Error ? error.message : String(error), exit_code: 1 };
     });
@@ -177,20 +268,29 @@ export async function draftWithClaude(shell: Shell, input: DraftInput): Promise<
       code: 'failed',
       message:
         result.stderr.trim() ||
-        'Claude exited without producing anything. Check that `claude` runs in your terminal, then try again.',
+        `${provider.label} exited without producing anything. Check that \`${provider.cmd}\` runs in your terminal, then try again.`,
     };
   }
 
-  const parsed = extractJson(unwrapCliOutput(result.stdout));
+  const unwrapped = provider.unwrap(result.stdout);
+  const parsed = extractJson(unwrapped);
   if (!isGuideLike(parsed)) {
     return {
       ok: false,
       code: 'unparseable',
-      message: "Claude replied, but not with a style guide. Try again, or add more detail to the description.",
+      message: `${provider.label} replied, but not with a style guide. Try again, or add more detail to the description.`,
     };
   }
 
   return { ok: true, patch: parsed };
+}
+
+/**
+ * Legacy wrapper — same as `draftWith(shell, 'claude', input)`.
+ * Kept for backward compat so tests that import it don't break.
+ */
+export async function draftWithClaude(shell: Shell, input: DraftInput): Promise<DraftOutcome> {
+  return draftWith(shell, 'claude', input);
 }
 
 // ---------------------------------------------------------------------------

@@ -43,7 +43,7 @@ export interface ButtonSpec {
 
 export interface StyleGuide {
   /** Bump when this shape changes so an old stored blob is ignored, not half-read. */
-  schema: 1;
+  schema: 2;
 
   meta: {
     siteName: string;
@@ -198,7 +198,7 @@ export const DEFAULT_COLOR_USAGE: string[] = [
  */
 export function defaultGuide(siteName = 'Untitled site', tier: Tier = 'unknown'): StyleGuide {
   return {
-    schema: 1,
+    schema: 2,
     meta: { siteName, tier, updatedAt: new Date().toISOString() },
     brand: {
       adjectives: ['', '', ''],
@@ -314,7 +314,7 @@ export function mergeGuide(base: StyleGuide, patch: DeepPartial<StyleGuide>): St
   };
 
   return {
-    schema: 1,
+    schema: 2,
     meta: section('meta'),
     brand: section('brand'),
     color: section('color'),
