@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Style Guide plugin — preview</title>
+    <style>
+      /* Approximates Ship Studio's dark chrome so the plugin looks in-place. */
+      :root {
+        --bg-primary: #16181d;
+        --bg-secondary: #1c1f26;
+        --bg-tertiary: #252932;
+        --text-primary: #e6e8ec;
+        --text-secondary: #a8adb8;
+        --text-muted: #6f7681;
+        --border: #2c313b;
+        --accent: #7aa2f7;
+        --action: #3b6fd4;
+        --success: #3fbf6f;
+        --warning: #f59e0b;
+        --error: #f04a4a;
+        --radius: 6px;
+        --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--bg-primary);
+        color: var(--text-primary);
+        font: 13px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      .chrome {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--border);
+        background: var(--bg-secondary);
+      }
+      .chrome span { color: var(--text-muted); font-size: 12px; }
+      .toolbar-icon-btn {
+        background: transparent;
+        border: 1px solid var(--border);
+        color: var(--text-secondary);
+        border-radius: var(--radius);
+        padding: 5px 8px;
+        cursor: pointer;
+      }
+      .toolbar-icon-btn:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+      .hint { padding: 16px; color: var(--text-muted); font-size: 12px; }
+      code { font-family: var(--font-mono); }
+    </style>
+  </head>
+  <body>
+    <div class="chrome">
+      <span>Ship Studio (preview)</span>
+      <div id="root"></div>
+    </div>
+    <p class="hint">
+      Fake project (a Tier 1 site with tokens and a SITE.md), no Ship Studio, no shell.
+      <code>sgReset()</code> clears the stored guide and reloads;
+      <code>sgFile('STYLEGUIDE.md')</code> reads back whatever the plugin wrote.
+      Google Fonts do load here, so the type specimens are real.
+    </p>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>

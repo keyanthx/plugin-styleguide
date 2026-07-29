@@ -1,0 +1,14 @@
+{
+  "id": "styleguide",
+  "name": "Style Guide",
+  "version": "0.1.0",
+  "description": "Write a site's design rules in a GUI with a live preview, then hand them to your AI as a copy-ready prompt or a STYLEGUIDE.md in the repo.",
+  "slots": ["toolbar"],
+  "author": "Keyan Thanner",
+  "repository": "https://github.com/keyanthx/plugin-styleguide",
+  "setup": [],
+  "min_app_version": "0.18.0",
+  "icon": "",
+  "required_commands": [],
+  "api_version": 1
+}
